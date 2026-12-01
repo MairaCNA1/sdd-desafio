@@ -1,0 +1,170 @@
+
+> ola
+
+● Olá! Como posso ajudar você hoje com o projeto do desafio de Spec Driven
+  Development?
+
+> você consegue ver em qual pasta estamos trabalhando?
+
+● Sim! Estamos trabalhando em:
+
+  c:\LATAM\Anthropic Academy\sdd-desafio
+
+  É um repositório git, na branch main, com o working tree limpo (sem alterações
+  pendentes).
+
+> Estou participando do desafio prático de Spec Driven Development (SDD) do
+  Sassine.
+
+  Antes de qualquer implementação, leia atentamente os arquivos:
+  - README.md
+  - DESAFIO.md
+  - RUBRICA.md
+  - FAQ.md
+  - CLAUDE.md
+
+  Quero que você:
+  1. Explique o objetivo do desafio em linguagem simples.
+  2. Identifique os entregáveis obrigatórios.
+  3. Explique a função de cada documento em specs/001-motor-reembolso/.
+  4. Identifique as regras de trabalho que devemos respeitar.
+  5. Explique o que devemos fazer primeiro, seguindo a metodologia SDD.
+
+  RESTRIÇÕES:
+  - Não altere nenhum arquivo.
+  - Não implemente código.
+  - Não faça commits.
+  - Não crie a especificação ainda.
+  - Apenas analise e explique.
+  - Aguarde minha autorização para continuar.
+
+● Vou começar lendo os arquivos pedidos e listando a pasta de specs.
+
+  Searched for 1 pattern, read 5 files (ctrl+o to expand)
+
+● Vou ler também os quatro documentos de specs/001-motor-reembolso/, para
+  explicar a função de cada um com base no conteúdo real.
+
+  Read 4 files (ctrl+o to expand)
+
+● Li os cinco arquivos pedidos e os quatro documentos de
+  specs/001-motor-reembolso/. Não alterei nada.
+
+  1. Objetivo do desafio
+
+  Você vai construir um motor de cálculo de reembolso de despesas. É uma CLI que
+  lê um JSON de despesas e devolve um JSON dizendo quanto é reembolsável e por
+  quê, item por item.
+
+  O código vale pouco (10 de 100 pontos). O que o desafio avalia é o processo de
+  Spec Driven Development. A política do RH é ambígua de propósito e ninguém
+  responde dúvidas. Seu trabalho é achar cada ambiguidade, decidir, justificar e
+  registrar na spec.
+
+  2. Entregáveis obrigatórios
+
+  - CLAUDE.md: convenções do projeto. Sem ele, −3 pontos.
+  - README.md: substituir o do desafio por um que explique como rodar e testar o
+    seu projeto. Se não der para rodar por ele, −3 pontos.
+  - specs/001-motor-reembolso/: spec.md, plan.md, tasks.md e DECISIONS.md.
+  - src/ e tests/: CLI funcionando e testes automatizados.
+  - docs/sessions/: exports do /export, um por sessão, nomeados NN-descricao.md.
+  - docs/RELATORIO.md: organizado pelos 4 Ds (Delegação, Descrição,
+    Discernimento, Diligência) mais o "envelope".
+  - Fork público com link enviado no formulário até o Dia 2, 18h.
+  - Mudança de requisito do Dia 2, às 10h: obrigatória e vale 20 pontos.
+
+  3. Função de cada documento em specs/001-motor-reembolso/
+
+  Hoje os quatro ainda são esqueletos do template, com placeholders <...>.
+
+  Documento: spec.md
+  Função: O quê e o porquê. Contém problema, objetivo, fora de escopo, schema
+    de entrada e saída, regras de negócio (RN-xxx), ambiguidades com decisão e
+    justificativa (AMB-xxx), casos de borda, ordem de aplicação das regras e
+    critérios de aceite. Não pode citar linguagem, biblioteca, classe nem
+    pastas.
+  ────────────────────────────────────────
+  Documento: plan.md
+  Função: O como. Contém stack, arquitetura, modelo de dados, como a política
+    é representada, decisões técnicas (DT-xxx) com alternativa descartada,
+    estratégia de testes e riscos. Não pode criar regra de negócio nova.
+  ────────────────────────────────────────
+  Documento: tasks.md
+  Função: A fatia executável. Tasks T-001... pequenas, cada uma com o que
+    atende (RN/AMB) e o critério de aceite ("o teste X passa"), mais o hash do
+    commit. Tem uma Fase 5 reservada ao envelope e uma matriz de cobertura
+    regra → task → teste.
+  ────────────────────────────────────────
+  Documento: DECISIONS.md
+  Função: Log de mudanças da spec, com o mais recente primeiro. Cada entrada
+    registra gatilho, o que mudou, por quê, o que invalidou, tasks afetadas e
+    custo. Prova que a spec foi tratada como artefato vivo.
+
+  4. Regras de trabalho
+
+  As três regras do jogo:
+  1. Nenhum commit sem task. Use feat(T-003): ... e test(T-003): .... Para
+     documentação, use docs(spec), docs(plan) ou docs(tasks).
+  2. Explicação no chat que não está na spec é bug de spec. Se eu precisar dizer
+     uma regra que não está escrita, paro, corrijo a spec, registro no
+     DECISIONS.md e só então continuo.
+  3. Exportar e commitar as sessões em docs/sessions/. Sem elas o critério do
+     relatório zera.
+
+  Do CLAUDE.md:
+  - A spec é a fonte da verdade. Se código e spec divergem, o código é o bug, a
+    menos que a spec esteja errada. Nesse caso corrige-se a spec primeiro e
+    registra-se no DECISIONS.md.
+  - Antes de implementar, ler a task correspondente. Se o pedido não está em
+    nenhuma task, avisar em vez de implementar.
+  - Nenhuma regra de negócio entra sem teste.
+
+  Do FAQ e da rubrica:
+  - Não reescrever o histórico do git para maquiar erros. Declare no relatório.
+  - Nenhuma interpretação é "errada" se estiver escrita, justificada e
+    implementada como descrita.
+  - A spec precisa cobrir todo caso presente no despesas-exemplo.json, nem que
+    seja declarando-o fora de escopo.
+  - Spec: o quê. Plan: o como. Teste: "se eu trocasse de linguagem, isso
+    mudaria?" Se sim, é do plan.
+  - Não otimizar a arquitetura para o envelope, porque não sabemos qual será a
+    mudança.
+  - Os blocos Discernimento e Diligência do relatório exigem um erro concreto do
+    Claude que eu tenha pego. Sem esse caso, a seção zera (−8). Vale anotar
+    isso durante o trabalho.
+
+  Pontos práticos:
+  - O CLAUDE.md ainda tem placeholders (stack, comandos, fora de escopo) para
+    preencher.
+  - Convém testar o /export cedo.
+
+  5. O que fazer primeiro, seguindo o SDD
+
+  O cronograma diz: Dia 1, manhã, spec.md → plan.md → tasks.md, sem escrever
+  código. Passo a passo:
+
+  0. Pré-requisito: confirmar que o /export funciona, trocando duas mensagens e
+     exportando. Verificar também se o fork é público e se a estrutura do
+     template já foi copiada. A pasta specs/ e o CLAUDE.md já existem aqui.
+  1. Analisar exemplos/despesas-exemplo.json item por item contra a política,
+     para levantar as ambiguidades (mínimo 8). Elas se dividem em três tipos:
+     unidade de aplicação, fronteira e dado ausente. Esse arquivo é o insumo da
+     spec e eu ainda não o li, a seu pedido.
+  2. Escrever a spec.md, começando pela seção 6 (ambiguidades e decisões), que é
+     o coração. Depois vêm as RN-xxx, o schema de saída, os casos de borda, a
+     ordem de aplicação das regras e o fora de escopo. As decisões são suas, e
+     eu ajudo a levantar opções.
+  3. Preencher o CLAUDE.md com stack e comandos assim que a stack for escolhida.
+  4. Escrever o plan.md a partir da spec.
+  5. Escrever o tasks.md, com tasks pequenas, cada uma ligada a RN/AMB e com
+     critério de aceite.
+  6. Commits docs(spec), docs(plan) e docs(tasks) em ordem, para o histórico
+     mostrar spec → plan → tasks → código. A spec deve estar fechada por volta
+     do meio-dia.
+  7. Só então a implementação, task por task, com commits feat(T-xxx) e
+     test(T-xxx).
+
+  Aguardo sua autorização. O próximo passo natural seria eu ler o
+  despesas-exemplo.json e listar as ambiguidades candidatas, ainda sem escrever
+  a spec.
