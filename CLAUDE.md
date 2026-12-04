@@ -34,16 +34,54 @@ Se o que eu pedi não está coberto por nenhuma task, me avise em vez de impleme
 
 ## Stack e comandos
 
-- Linguagem: `<...>`
-- Rodar: `<comando>`
-- Testes: `<comando>`
-- Lint/format: `<comando>`
+- Linguagem e build: Java 21, Maven 3.9.11.
+- Bibliotecas: Jackson (`jackson-databind`) para JSON, JUnit 5 para testes. Versões a fixar na
+  primeira task de build (ver `plan.md`, seção 1).
+- Interface: CLI `calcular --input despesas.json --output resultado.json`
+  (pacote base `reembolso`; artefato previsto `motor-reembolso.jar`).
+- Códigos de saída da CLI: 0 sucesso, 1 entrada inválida, 2 uso incorreto, 3 erro de gravação
+  ou interno (`plan.md`, DT-007).
+
+**Comandos PREVISTOS — ainda não executáveis.** Não existe `pom.xml`; não os rode nem os
+invente como se funcionassem até a task de build criá-lo. Depois disso, remova este aviso.
+
+- Build/empacotar (previsto): `mvn package`
+- Testes (previsto): `mvn test`; por regra: `mvn test -Dgroups=RN-005`
+- Rodar (previsto): `java -jar target/motor-reembolso.jar calcular --input despesas.json --output resultado.json`
+- Lint/format: nenhum definido; não adicionar ferramenta sem task.
+
+## Fonte da verdade e rastreabilidade
+
+- A `spec.md` **versão 1.2** (Aprovada) é a fonte da verdade das regras de negócio
+  (RN-001 a RN-013, AMB-001 a AMB-021). O `plan.md` diz como; ele não cria regra.
+- Não altere nenhuma regra de negócio sem decisão documentada: primeiro a spec, depois um
+  registro no `DECISIONS.md`, depois tasks e código. Decisões vigentes: D-001 e D-002.
+- Mantenha a cadeia **RN → task → commit → teste**: cada task cita as RN/AMB que atende; cada
+  commit cita a task (`feat(T-003): ...`, `test(T-003): ...`); cada teste leva
+  `@Tag("RN-0NN")` (e `@Tag("AMB-0NN")` quando cobre ambiguidade) e nome que começa pelo ID da
+  regra. Ao concluir uma task, marque-a em `tasks.md` com o hash do commit e atualize a matriz
+  de cobertura.
+- O resultado esperado do exemplo oficial é escrito à mão a partir da tabela 7.1 da spec,
+  nunca gerado pelo programa.
 
 ## Convenções de código
 
-- `<nomenclatura, estrutura de pastas, tratamento de erro, o que for relevante>`
-- Valores monetários: `<como são representados — decimal, centavos em inteiro, etc.>`
+- O núcleo (regras) não depende de JSON, arquivo nem CLI; validação de despesa é regra de
+  negócio e mora no núcleo (`plan.md`, DT-002). A ordem das regras é a da seção 8 da spec,
+  declarada em um só lugar (DT-001).
+- Política (60/80/250, fator 1,50, limiar 100,00) em um único objeto `Politica` imutável;
+  nada de números mágicos espalhados.
+- Entrada inválida: despesa inválida é recusada com `DADOS_INVALIDOS` sem derrubar as demais;
+  erro de arquivo gera mensagem legível em `stderr` e nenhuma saída gravada.
+- Leitura e escrita sempre em UTF-8 explícito; saída determinística, gravada só em sucesso.
+- Valores monetários: `java.math.BigDecimal` com escala 2 e `RoundingMode.HALF_UP`;
+  comparar com `compareTo`, nunca `equals`; criar a partir do texto do JSON. Nunca `double`
+  nem `float` em valor monetário. Saída com duas casas (`60.00`), escrita via `JsonGenerator`.
 
 ## Fora de escopo
 
-- `<o que este projeto explicitamente não faz — evita que o agente invente feature>`
+- O que a seção 3 da `spec.md` declara fora de escopo.
+- Spring Boot, banco de dados, interface gráfica, framework de injeção de dependências,
+  biblioteca de log, arquivo de configuração da política.
+- Qualquer regra, campo ou funcionalidade que não esteja na spec 1.2: se parecer necessária,
+  pare e me avise (é bug de spec).
