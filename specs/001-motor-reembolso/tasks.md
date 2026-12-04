@@ -1,58 +1,542 @@
 # Tasks — Motor de Cálculo de Reembolso
 
+**Base:** `spec.md` 1.2 (Aprovada) · `plan.md` 1.2 · `DECISIONS.md` (D-001, D-002) · **Criado em:** 2026-12-04
+
 > Cada task é pequena o bastante para virar **um commit**. Se você não consegue
 > descrever o critério de aceite como "o teste X passa", a task está grande demais.
 >
 > Marque `[x]` conforme conclui — ao longo do caminho, não tudo no fim. O histórico
 > de quando cada task foi marcada é lido na correção.
 
-**Formato do commit:** `feat(T-003): <descrição>` · `test(T-003): <descrição>`
+**Formato do commit:** `feat(T-003): <descrição>` · `test(T-003): <descrição>`. Quando o teste
+for escrito antes do código, pode haver dois commits da mesma task (`test(T-0NN)` e depois
+`feat(T-0NN)`); registre os dois hashes no campo **Commit**. Mudanças só de documentação:
+`docs(spec):`, `docs(plan):`, `docs(tasks):`.
+
+**Campos de cada task:** *Objetivo* (o que entrega) · *Atende* (RN, AMB e decisões da spec) ·
+*Depende de* · *Concluída quando* (critério de aceite: o teste que passa) · *Verificar*
+(comando; todos **previstos** até existir o `pom.xml`, T-001) · *Commit*.
+
+**Convenções válidas para todas as tasks** (não repetidas em cada uma):
+- Nenhuma task cria regra de negócio: o que vale é a spec 1.2. Se o código pedir algo que a spec
+  não diz, parar e avisar (é bug de spec; corrigir a spec primeiro e registrar no `DECISIONS.md`).
+- Todo teste de regra leva `@Tag("RN-0NN")` (e `@Tag("AMB-0NN")` quando cobre ambiguidade) e nome
+  que começa pelo ID da regra (`rn005_d004_...`), conforme `plan.md`, seção 6.
+- Valores monetários são `BigDecimal` escala 2, `HALF_UP`, `compareTo`; nunca `double`.
+- O resultado esperado do exemplo oficial é escrito **à mão** a partir da tabela 7.1 da spec.
+- Pacote base `reembolso`; núcleo sem dependência de Jackson, arquivo ou CLI (DT-002).
+- A task só é marcada `[x]` com os testes dela passando **e** os das tasks anteriores.
+- Nada de Spring Boot, banco de dados, interface gráfica, injeção de dependências, biblioteca de
+  log ou arquivo de configuração da política.
+
+**Antes da T-001 (pré-requisito de processo, não é task de código):** `spec.md`, `plan.md`,
+`DECISIONS.md` e `CLAUDE.md` estão modificados e sem commit. Commitá-los antes de iniciar o
+código, em commits separados `docs(spec): ...`, `docs(plan): ...`, `docs(tasks): ...`, para o
+histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não deve entrar em commit.
 
 ---
 
 ## Fase 1 — Fundação
 
-- [ ] **T-001** — <o que faz>
-  - **Atende:** RN-001
-  - **Aceite:** <o teste que precisa passar>
+- [ ] **T-001** — Criar o `pom.xml` e o esqueleto do build
+  - **Objetivo:** projeto Maven com Java 21, Jackson (`jackson-databind`), JUnit 5 e
+    `maven-shade-plugin` (jar `motor-reembolso.jar`, classe `main` no manifesto); **verificar a
+    compatibilidade e fixar as versões** (versões estáveis compatíveis com Java 21, conferidas em
+    uso real, não de memória). Confirmar na versão fixada os nomes exatos das opções do Jackson
+    para chave repetida estrita, números como `BigDecimal` e `WRITE_BIGDECIMAL_AS_PLAIN`
+    (DT-003) e registrá-los em comentário no `pom.xml`/classe de configuração do leitor. Incluir
+    uma classe `main` mínima que ainda não calcula nada e **um único teste de fumaça** (sem regra
+    de negócio) só para provar que o JUnit roda.
+  - **Atende:** plan seções 1 e 7 (build, risco "build/jar falhar"); nenhuma RN.
+  - **Depende de:** nada.
+  - **Concluída quando:** `mvn test` roda o teste de fumaça e passa; `mvn package` gera
+    `target/motor-reembolso.jar`; `java -jar target/motor-reembolso.jar` executa sem erro de
+    carga de classe.
+  - **Verificar:** `mvn test` · `mvn package` · `java -jar target/motor-reembolso.jar`
   - **Commit:** `<hash preenchido depois>`
 
-- [ ] **T-002** — <...>
-  - **Atende:**
-  - **Aceite:**
-  - **Commit:**
+- [ ] **T-002** — Objeto `Politica` (60 / 80 / 250, fator 1,50, limiar 100,00)
+  - **Objetivo:** objeto imutável com os parâmetros da seção 4 do plano e o cálculo do limite
+    efetivo (base × fator de viagem; × diárias em hospedagem), injetável.
+  - **Atende:** RN-001, RN-002, RN-003, RN-005, RN-006 (só os valores); DT-005.
+  - **Depende de:** T-001.
+  - **Concluída quando:** `PoliticaTest` passa: 60,00; 80,00; 250,00; fator 1,50 resultando em
+    90,00, 120,00 e 375,00; limiar 100,00 com comparação estritamente maior.
+  - **Verificar:** `mvn test -Dtest=PoliticaTest`
+  - **Commit:** `<hash preenchido depois>`
 
-## Fase 2 — Regras de negócio
+- [ ] **T-003** — Tipos do modelo (entrada bruta, saída e erro de entrada)
+  - **Objetivo:** tipos imutáveis da seção 3 do plano: `Bruto` (Ausente, Nulo, Texto,
+    Numero com `escritoComoInteiro`, Booleano, Outro), `EntradaBruta`, `DespesaBruta`, `Codigo`,
+    `Motivo`, `Status`, `Aviso`, `Totais`, `ResultadoDespesa`, `ResultadoGeral` e `ErroDeEntrada`.
+    Só estrutura de dados; nenhuma regra.
+  - **Atende:** plan seção 3; RN-013 (estrutura do resultado); AMB-019 (um `Motivo` por despesa).
+  - **Depende de:** T-001.
+  - **Concluída quando:** `ModeloTest` passa: `Codigo` tem exatamente os códigos da seção 4.2 da
+    spec e mais `COMPETENCIA_INCONSISTENTE` para aviso; `ResultadoDespesa` aceita nulo em
+    `valorOriginal`, `limiteAplicado` e `emViagem` e rejeita nulo em `valorAprovado` e
+    `valorRecusado`; os tipos são imutáveis.
+  - **Verificar:** `mvn test -Dtest=ModeloTest`
+  - **Commit:** `<hash preenchido depois>`
 
-- [ ] **T-00N** — <...>
-  - **Atende:** RN-00X, AMB-00Y
-  - **Aceite:**
-  - **Commit:**
+- [ ] **T-004** — Arredondamento monetário (RN-011)
+  - **Objetivo:** função única que converte um `BigDecimal` lido para escala 2, `HALF_UP`
+    (negativos: empate se afasta do zero), usada por todo o núcleo.
+  - **Atende:** RN-011, AMB-014, PD-6.
+  - **Depende de:** T-001.
+  - **Concluída quando:** `Rn011ArredondamentoTest` passa: 33,333 → 33,33; 33,335 → 33,34;
+    33,3349 → 33,33; 0,005 → 0,01; 0,004 → 0,00; 100,004 → 100,00; 100,005 → 100,01;
+    −0,005 → −0,01; −45,005 → −45,01; −0,004 → 0,00; resultados sempre em escala 2 e comparados
+    com `compareTo`.
+  - **Verificar:** `mvn test -Dtest=Rn011ArredondamentoTest`
+  - **Commit:** `<hash preenchido depois>`
 
-## Fase 3 — Casos de borda
+## Fase 2 — Leitor de entrada
 
-- [ ] **T-00N** — <...>
+- [ ] **T-005** — Leitor: JSON legível para valores brutos
+  - **Objetivo:** ler o arquivo em UTF-8 e produzir `EntradaBruta`, classificando cada campo em
+    `Ausente`, `Nulo`, `Texto`, `Numero` (`BigDecimal` + `escritoComoInteiro`), `Booleano` ou
+    `Outro`. Não decide validade. `colaborador.nome` e `colaborador.centro_custo` não são lidos.
+    JSON ilegível (malformado, texto depois do JSON) → `ErroDeEntrada`.
+  - **Atende:** RN-012 (arquivo ilegível), AMB-021 (distinção ausente × `null`), PD-2, PD-3
+    (classificação de inteiro), confirmação 2 da D-002; DT-002, DT-003.
+  - **Depende de:** T-001, T-003.
+  - **Concluída quando:** `LeitorDeEntradaTest` passa: `Ausente` ≠ `Nulo`; `2` com
+    `escritoComoInteiro` verdadeiro; `2.0`, `2e0` e `1E2` com falso; `"2"` como `Texto`; objeto e
+    lista como `Outro`; JSON malformado e texto depois do JSON → `ErroDeEntrada`; acentos
+    preservados; `colaborador.nome` e `centro_custo` de qualquer tipo sem efeito; o exemplo
+    oficial é lido sem erro.
+  - **Verificar:** `mvn test -Dtest=LeitorDeEntradaTest`
+  - **Commit:** `<hash preenchido depois>`
 
-## Fase 4 — Saída e CLI
+- [ ] **T-006** — Leitor: chave repetida e números sem perda
+  - **Objetivo:** ligar a detecção estrita de chave repetida (em qualquer objeto) e garantir
+    que números decimais nunca passem por `double`; número grande demais para os limites do
+    Jackson vira entrada ilegível.
+  - **Atende:** RN-012 (chave repetida), AMB-018, PD-4; RN-011 (leitura exata); DT-003, DT-011-A.
+  - **Depende de:** T-005, T-004.
+  - **Concluída quando:** `LeitorDeEntradaTest` (casos novos) passa: chave repetida na raiz, em
+    `colaborador`, em `periodo` e numa despesa (mesmo com valores iguais) → `ErroDeEntrada`;
+    `33.335` e `100.005` lidos do JSON e arredondados dão 33,34 e 100,01 (prova de que não houve
+    `double`); `0.1` mantém o valor exato.
+  - **Verificar:** `mvn test -Dtest=LeitorDeEntradaTest`
+  - **Commit:** `<hash preenchido depois>`
 
-- [ ] **T-00N** — <...>
+## Fase 3 — Núcleo de regras
+
+### Validação do arquivo e passagem A (elegibilidade)
+
+- [ ] **T-007** — Validação do arquivo e lista de despesas vazia
+  - **Objetivo:** o núcleo valida a estrutura antes de qualquer passo: `colaborador` objeto,
+    `colaborador.id` texto, `periodo` objeto com `competencia` (texto `AAAA-MM`, mês 01–12),
+    `inicio` e `fim` datas válidas, `inicio` ≤ `fim`, `despesas` lista. Falha → `ErroDeEntrada`
+    legível, sem resultado. Lista vazia é válida e gera `ResultadoGeral` vazio com contagens 0 e
+    totais 0,00. Cria o ponto de entrada do núcleo (`Processador`) e a verificação de que o
+    arquivo inválido nunca chega ao passo 1.
+  - **Atende:** RN-012 (arquivo, período válido, lista vazia), RN-013 (totais zerados),
+    AMB-018, PD-5, PD-7, confirmação 3 da D-002, complemento da D-002 (estrutura de entrada).
+  - **Depende de:** T-003, T-005.
+  - **Concluída quando:** `Rn012ValidacaoDaEntradaTest` (parte arquivo) passa: `colaborador.id`
+    ausente, `null` e numérico (`417`) → erro; `colaborador` e `periodo` ausentes, `null`, texto
+    ou lista → erro; `competencia` ausente, `null`, número, `2026-7`, `2026-13`, `2026-00`,
+    `julho de 2026` → erro; `inicio`/`fim` inválidos (`2026-02-30`) → erro; `inicio` posterior a
+    `fim` → erro; `inicio` igual a `fim` → válido; `despesas` ausente, `null` ou não lista →
+    erro; `despesas: []` → `resultados` vazia, quatro contagens 0, `total_aprovado`,
+    `total_recusado` e `total_estornos_ignorados` 0,00.
+  - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-008** — Aviso de competência inconsistente
+  - **Objetivo:** gerar o aviso `COMPETENCIA_INCONSISTENTE` quando `inicio` ou `fim` estão fora
+    do mês de `competencia`; o cálculo segue usando `inicio`/`fim`. Sem aviso quando o período
+    está dentro do mês (inclusive parcial).
+  - **Atende:** RN-007 (aviso), AMB-010, PD-5 (competência válida mas divergente).
+  - **Depende de:** T-007.
+  - **Concluída quando:** `Rn007CompetenciaTest` (parte aviso) passa: competência 2026-07 com
+    `fim` 2026-08-05 → aviso e cálculo segue; período 10/07 a 20/07 → sem aviso; exemplo oficial
+    → nenhum aviso.
+  - **Verificar:** `mvn test -Dtest=Rn007CompetenciaTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-009** — Passo 1a: campos e tipos da despesa
+  - **Objetivo:** primeira etapa da lista ordenada da passagem A (declarada em um só lugar,
+    DT-001). Obrigatórios (`id`, `data`, `categoria`, `valor`, `tem_nota_fiscal`) ausentes ou
+    `null`, tipos errados, `data` inválida → `DADOS_INVALIDOS`. Opcionais: ausente usa padrão
+    (`descricao`/`fornecedor` vazios, `em_viagem` falso, `quantidade_diarias` 1); presente com
+    tipo errado ou `null` invalida. `quantidade_diarias` só é lida e validada em hospedagem
+    (categoria normalizada com `Locale.ROOT`, só para esse fim); nas demais, ignorada inclusive
+    `null` e `2.0`. Item de `despesas` que não é objeto → despesa inválida. Despesa inválida não
+    lança exceção.
+  - **Atende:** RN-012, RN-003 (validação de `quantidade_diarias`), AMB-004, AMB-021, PD-2,
+    PD-3, confirmações 1 e 2 da D-002.
+  - **Depende de:** T-007.
+  - **Concluída quando:** `Rn012ValidacaoDaEntradaTest` (parte despesa) e
+    `Rn003HospedagemPorDiariaTest` (parte validação) passam: `descricao`, `fornecedor` e
+    `em_viagem` ausentes → padrão e calculada; `null`/número/`"true"` → `DADOS_INVALIDOS`;
+    `quantidade_diarias` 0, negativa, `1.5`, `2.0`, `2e0`, `"2"`, `true`, `null` em hospedagem →
+    `DADOS_INVALIDOS`; `2` vale; `5`, `2.0` e `null` em alimentação ignorados; item de lista que
+    é número ou texto → `DADOS_INVALIDOS` mantendo sua posição.
+  - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest+Rn003HospedagemPorDiariaTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-010** — Passo 1b: `id` repetido
+  - **Objetivo:** registro de `id` já vistos; a primeira ocorrência reserva o `id` mesmo se for
+    recusada por outro motivo; ocorrências seguintes → `DADOS_INVALIDOS`, descrição cita a posição
+    da primeira, qualquer que seja o conteúdo, e não consomem saldo.
+  - **Atende:** RN-012, AMB-018, D-001 (confirmações 2 e 3; pendência do `d-008` repetido).
+  - **Depende de:** T-009.
+  - **Concluída quando:** `Rn012ValidacaoDaEntradaTest` (parte `id`) passa: duas despesas com
+    `d-006`, segunda diferente → primeira calculada, segunda `DADOS_INVALIDOS`; segunda idêntica
+    → `DADOS_INVALIDOS` e não `DUPLICATA`; três ocorrências → segunda e terceira recusadas;
+    primeira `d-008` fora do período (`FORA_DA_COMPETENCIA`) e segunda de 07/07 20,00 →
+    `DADOS_INVALIDOS`, aprovado 0,00; `id` repetido não consome saldo da despesa seguinte do
+    mesmo dia; cada ocorrência aparece uma vez na saída, em ordem.
+  - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-011** — Passo 1c: valor ilegível e valor zero
+  - **Objetivo:** `valor` ausente, `null` ou não numérico → `DADOS_INVALIDOS` com `valor_original`
+    nulo, aprovado e recusado 0,00, sem contribuir com valor para os totais (conta em
+    `recusadas`). `valor` que vale zero depois de arredondado (usa T-004) → `DADOS_INVALIDOS`
+    com `valor_original` 0,00. Despesa inválida com valor positivo legível: aprovado 0,00 e
+    recusado igual ao original.
+  - **Atende:** RN-012, RN-011, AMB-020, PD-1, confirmação 4 da D-002.
+  - **Depende de:** T-004, T-009.
+  - **Concluída quando:** `Rn012ValidacaoDaEntradaTest` (parte valor) e `Rn011ArredondamentoTest`
+    (parte zero) passam: `valor` ausente, `null` e `"72.50"` → `valor_original` nulo, 0,00 e
+    0,00; essa despesa + `d-006` → `total_aprovado` 54,90, `total_recusado` 0,00,
+    `aprovadas_integralmente` 1, `recusadas` 1; valor 0,00, 0,004 e −0,004 → `DADOS_INVALIDOS`.
+  - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest+Rn011ArredondamentoTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-012** — Passo 1d: estorno
+  - **Objetivo:** valor negativo depois de arredondado → `VALOR_NEGATIVO`, aprovado 0,00,
+    recusado 0,00, somado em `total_estornos_ignorados`; não abate saldo nem outras despesas.
+  - **Atende:** RN-010, RN-011, AMB-013, AMB-014, PD-6.
+  - **Depende de:** T-004, T-009.
+  - **Concluída quando:** `Rn010EstornosTest` passa: `d-009` → 0,00, 0,00, total de estornos
+    −45,00; −0,005 → `VALOR_NEGATIVO` com total −0,01; despesa de 50,00 de transporte no mesmo
+    dia do estorno recebe 50,00 (sem abatimento); despesa inválida com valor não positivo não
+    entra em `total_estornos_ignorados`.
+  - **Verificar:** `mvn test -Dtest=Rn010EstornosTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-013** — Passo 2a: competência da despesa
+  - **Objetivo:** recusar com `FORA_DA_COMPETENCIA` a despesa cuja `data` está fora de
+    `inicio`–`fim` (inclusive nas pontas), antes de avaliar a categoria.
+  - **Atende:** RN-007, AMB-010.
+  - **Depende de:** T-009.
+  - **Concluída quando:** `Rn007CompetenciaTest` (parte data) passa: `d-008` (15/04) recusada;
+    30/06 recusada; 01/07 e 31/07 aceitas; 01/08 recusada; `inicio` igual a `fim` aceita só o
+    dia; despesa fora do período e de categoria desconhecida → motivo `FORA_DA_COMPETENCIA`.
+  - **Verificar:** `mvn test -Dtest=Rn007CompetenciaTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-014** — Passo 2b: categorias
+  - **Objetivo:** normalizar a categoria por caixa e aceitar só `alimentacao`,
+    `transporte_urbano`, `hospedagem`; as demais → `CATEGORIA_NAO_REEMBOLSAVEL`.
+  - **Atende:** RN-009, AMB-012.
+  - **Depende de:** T-013.
+  - **Concluída quando:** `Rn009CategoriasTest` passa: `d-005` (`coworking`) recusada;
+    `d-014` (`ALIMENTACAO`) aceita como alimentação; `Alimentacao` aceita; `alimentação` e
+    `alimentacao ` (espaço) recusadas.
+  - **Verificar:** `mvn test -Dtest=Rn009CategoriasTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-015** — Passo 3: nota fiscal
+  - **Objetivo:** exigir nota quando o valor original arredondado é estritamente maior que
+    100,00; sem nota → `NOTA_FISCAL_AUSENTE`, recusa integral (nenhum valor parcial). Avaliada
+    sobre o valor arredondado e antes de duplicata e de limite.
+  - **Atende:** RN-005, AMB-005, AMB-006.
+  - **Depende de:** T-002, T-014.
+  - **Concluída quando:** `Rn005NotaFiscalTest` passa: `d-003` (100,00 sem nota) segue;
+    `d-004` (100,01 sem nota) recusada; `d-013` (690,00 sem nota) recusada integralmente;
+    `d-010` com nota segue; 100,004 sem nota segue; 100,005 sem nota recusada; 110,00 sem nota
+    em viagem recusada (limiar não muda).
+  - **Verificar:** `mvn test -Dtest=Rn005NotaFiscalTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-016** — Passo 4: duplicatas
+  - **Objetivo:** chave data + categoria + fornecedor + descrição + valor (escala 2;
+    `tem_nota_fiscal` fora da chave); entre as despesas que passaram nos passos 1 a 3, a primeira
+    ocorrência segue, as seguintes → `DUPLICATA`.
+  - **Atende:** RN-008, AMB-011, D-001 (nota antes de duplicata; `tem_nota_fiscal` fora da
+    chave).
+  - **Depende de:** T-015.
+  - **Concluída quando:** `Rn008DuplicatasTest` passa: `d-006` + `d-007` → segunda `DUPLICATA`;
+    terceira ocorrência também; fornecedor diferente ou valor 54,91 → não é duplicata; as duas
+    cópias de `d-004` nas duas ordens, com os resultados da seção 7.2 (nota verificada antes da
+    duplicata: recusa por falta de nota não impede que uma ocorrência com nota seja avaliada);
+    `id` repetido continua `DADOS_INVALIDOS` e não `DUPLICATA`.
+  - **Verificar:** `mvn test -Dtest=Rn008DuplicatasTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-017** — Passagem A: ordem das etapas e primeiro motivo
+  - **Objetivo:** consolidar as etapas das T-009 a T-016 em **uma lista ordenada declarada em um
+    só lugar**: cada etapa responde "segue" ou "recusa com este motivo"; a primeira recusa
+    encerra a despesa; despesa recusada não consome saldo.
+  - **Atende:** seção 8 da spec (passos 1 a 4), AMB-015, AMB-019; DT-001.
+  - **Depende de:** T-010, T-011, T-012, T-016.
+  - **Concluída quando:** `OrdemDasRegrasSecao8Test` (parte passagem A) passa: `id` repetido
+    antes de duplicata; nota antes de duplicata; competência antes de categoria; despesa fora do
+    período e sem nota → `FORA_DA_COMPETENCIA`; só um motivo por despesa; validação do arquivo
+    antes do passo 1.
+  - **Verificar:** `mvn test -Dtest=OrdemDasRegrasSecao8Test`
+  - **Commit:** `<hash preenchido depois>`
+
+### Passagem B (viagem) e passagem C (limite e saldo)
+
+- [ ] **T-018** — Passagem B: consistência da condição de viagem
+  - **Objetivo:** agrupar as despesas que sobreviveram à passagem A por categoria e data; se
+    `em_viagem` diverge dentro de um grupo, todo o grupo → `VIAGEM_INCONSISTENTE`
+    (independentemente da posição no arquivo), antes de qualquer saldo ser consumido;
+    `limite_aplicado` nulo nessas despesas.
+  - **Atende:** RN-006, AMB-007, AMB-009; seção 8 passo 5 (primeira metade); DT-001.
+  - **Depende de:** T-017.
+  - **Concluída quando:** `Rn006ViagemTest` (parte conflito) passa: duas despesas de
+    alimentação no mesmo dia, uma com `em_viagem` verdadeiro e outra falso → ambas recusadas;
+    conflito detectado também quando a divergente vem depois no arquivo; despesa recusada antes do
+    passo 5 não entra no grupo; categorias ou datas diferentes não conflitam.
+  - **Verificar:** `mvn test -Dtest=Rn006ViagemTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-019** — Passagem C: limite normal ou ampliado e hospedagem
+  - **Objetivo:** determinar o limite (base, × 1,50 em viagem, × `quantidade_diarias` em
+    hospedagem) e aplicar hospedagem despesa a despesa (sem saldo compartilhado), com
+    `LIMITE_EXCEDIDO` e aprovação parcial quando excede.
+  - **Atende:** RN-003, RN-004, RN-006, AMB-003, AMB-004, AMB-008, AMB-017; seção 8 passos 5 e 6.
+  - **Depende de:** T-002, T-018.
+  - **Concluída quando:** `Rn003HospedagemPorDiariaTest` (parte limite), `Rn004ReembolsoParcialTest`
+    e `Rn006ViagemTest` (parte limite) passam: `d-010` sem campo → 250,00 aprovado e 230,00
+    recusado; com `quantidade_diarias = 2` → 480,00 integral; 800,00 com 3 diárias → 750,00 e
+    50,00; hospedagem em viagem com uma diária → teto 375,00 e com duas → 750,00;
+    `limite_aplicado` preenchido; `d-011` sem inferir viagem; `em_viagem` ausente = falso; valores
+    exatos de cada caso conferidos contra as tabelas 7.1 e 7.2 da spec.
+  - **Verificar:** `mvn test -Dtest=Rn003HospedagemPorDiariaTest+Rn004ReembolsoParcialTest+Rn006ViagemTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-020** — Saldo diário de alimentação
+  - **Objetivo:** consumir o saldo de 60,00 por data, na ordem do arquivo, só por despesas
+    elegíveis, sem acúmulo entre dias; saldo insuficiente → aprovação parcial; saldo zerado →
+    `SALDO_DIARIO_ESGOTADO`. Em viagem, saldo de 90,00. Mecanismo genérico por (categoria, data).
+  - **Atende:** RN-001, RN-004, RN-006 (alimentação em viagem), AMB-001, AMB-002, AMB-016
+    (nenhuma regra por dia da semana ou plantão); seção 8 passo 6.
+  - **Depende de:** T-019.
+  - **Concluída quando:** `Rn001AlimentacaoSaldoDiarioTest` e `Rn004ReembolsoParcialTest` passam:
+    `d-001` (72,50) recebe 60,00 e recusa 12,50; `d-002` do mesmo dia recebe 0,00
+    (`SALDO_DIARIO_ESGOTADO`); ordem trocada → 38,00 e 22,00; `d-006` com saldo restante 5,10;
+    dia seguinte sem acúmulo; 60,00 integral e 60,01 parcial; `d-014` (61,00) → 60,00 e 1,00;
+    `d-012` (sábado/plantão) sem tratamento especial; em viagem `d-001` + `d-002` → 72,50 e
+    17,50; `aprovado + recusado = original`.
+  - **Verificar:** `mvn test -Dtest=Rn001AlimentacaoSaldoDiarioTest+Rn004ReembolsoParcialTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-021** — Saldo diário de transporte urbano
+  - **Objetivo:** aplicar o saldo de 80,00 por data a transporte, independente do de alimentação.
+  - **Atende:** RN-002, RN-004, RN-006 (120,00 em viagem), AMB-001, AMB-002.
+  - **Depende de:** T-020.
+  - **Concluída quando:** `Rn002TransporteSaldoDiarioTest` passa: `d-003` recebe 80,00 (parcial,
+    com nota dispensada em 100,00); 50,00 + 50,00 no mesmo dia → 50,00 e 30,00; saldo de
+    alimentação e de transporte do mesmo dia independentes; `d-003`/`d-004` em viagem conforme a
+    spec; estorno do mesmo dia não abate (conferido junto com T-012).
+  - **Verificar:** `mvn test -Dtest=Rn002TransporteSaldoDiarioTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-022** — Passo 7: registro, status, motivo e totais
+  - **Objetivo:** montar um `ResultadoDespesa` por despesa, na posição original; `status`
+    integral se e só se sem motivo, parcial ou recusada com exatamente um `Motivo`; calcular
+    contagens e totais (`total_aprovado`, `total_recusado`, `total_estornos_ignorados`).
+  - **Atende:** RN-013, RN-004, AMB-019; seção 8 passo 7.
+  - **Depende de:** T-021.
+  - **Concluída quando:** `Rn013IntegridadeDoResultadoTest` passa: mesma quantidade e ordem de
+    resultados que a entrada; `aprovada_integral` com lista de motivos vazia; os demais com um
+    motivo; contagens somam o total; para despesa positiva `aprovado + recusado = original`;
+    totais batem com a soma das linhas; duas execuções idênticas dão o mesmo resultado.
+  - **Verificar:** `mvn test -Dtest=Rn013IntegridadeDoResultadoTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-023** — Ordem das regras de ponta a ponta no núcleo
+  - **Objetivo:** fechar o teste transversal da seção 8 com as três passagens ligadas.
+  - **Atende:** seção 8 (todos os passos), AMB-015, AMB-019; RN-005, RN-008, RN-006, RN-012.
+  - **Depende de:** T-022.
+  - **Concluída quando:** `OrdemDasRegrasSecao8Test` completo passa: nota antes de limite (`d-004`
+    recusada, não 80,00); recusadas não consomem saldo; viagem verificada no grupo inteiro antes de
+    consumir saldo; primeiro impedimento define o motivo; `id` repetido antes de tudo.
+  - **Verificar:** `mvn test -Dtest=OrdemDasRegrasSecao8Test`
+  - **Commit:** `<hash preenchido depois>`
+
+## Fase 4 — Escritor, CLI e exemplo oficial
+
+- [ ] **T-024** — Escritor de saída
+  - **Objetivo:** serializar `ResultadoGeral` com `JsonGenerator` (`WRITE_BIGDECIMAL_AS_PLAIN`)
+    no formato da seção 4.2: ordem fixa de campos, duas casas decimais, `null` onde a spec manda,
+    avisos, totais, UTF-8; bytes gerados em memória antes de qualquer gravação.
+  - **Atende:** seção 4.2 da spec, RN-013 (determinismo), RN-011 (duas casas); DT-003, DT-006.
+  - **Depende de:** T-003.
+  - **Concluída quando:** `EscritorDeSaidaTest` passa: texto `60.00` e `0.00` (não `60`); ordem dos
+    campos igual à seção 4.2; `valor_original` e `limite_aplicado` `null` quando nulos; acentos em
+    UTF-8; resultados na ordem da entrada; duas serializações iguais byte a byte; lista vazia
+    serializa `resultados: []`.
+  - **Verificar:** `mvn test -Dtest=EscritorDeSaidaTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-025** — CLI: argumentos e uso incorreto
+  - **Objetivo:** classe da CLI que recebe os argumentos e **devolve um inteiro** (testável sem
+    nova JVM; `main` só chama e sai). Contrato `calcular --input despesas.json --output
+    resultado.json`. Argumento faltando, desconhecido ou comando diferente de `calcular` →
+    mensagem de uso em `stderr`, código 2.
+  - **Atende:** DT-007; contrato CLI do `DESAFIO.md`/`CLAUDE.md`.
+  - **Depende de:** T-001.
+  - **Concluída quando:** `CliTest` (parte uso) passa: sem argumentos, sem `--input`, sem
+    `--output`, opção desconhecida e comando inexistente → código 2 e mensagem em `stderr`; nada
+    criado em disco.
+  - **Verificar:** `mvn test -Dtest=CliTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-026** — CLI: leitor + núcleo + escritor e códigos de saída
+  - **Objetivo:** ligar os quatro blocos: ler, calcular, serializar e só então gravar. Código 0
+    em sucesso (inclusive com despesas recusadas e com lista vazia); 1 para entrada inexistente,
+    ilegível ou inválida no nível do arquivo (nenhum arquivo de saída criado, mensagem legível em
+    `stderr`); 3 para erro de gravação (diretório de saída inexistente) e exceção inesperada;
+    saída existente é sobrescrita; sem pilha de chamadas para o usuário.
+  - **Atende:** RN-012 (nenhum resultado em erro de arquivo), RN-013, DT-006, DT-007, PD-4, PD-5,
+    PD-7; confirmação 3 da D-002.
+  - **Depende de:** T-006, T-007, T-023, T-024, T-025.
+  - **Concluída quando:** `CliTest` (integração, `@TempDir`, inclusive diretório com espaço no
+    nome) passa: entrada válida → 0 e arquivo gravado; `despesas: []` → 0 e arquivo gravado;
+    arquivo inexistente → 1; JSON ilegível, chave repetida, `competencia` inválida, `colaborador.id`
+    numérico, `periodo` não objeto → 1 e nenhuma saída criada; diretório de saída inexistente → 3;
+    saída existente sobrescrita; a entrada nunca é alterada.
+  - **Verificar:** `mvn test -Dtest=CliTest`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-027** — Exemplo oficial de ponta a ponta com resultado escrito à mão
+  - **Objetivo:** escrever **à mão**, a partir da tabela 7.1 da spec (nunca gerado pelo programa),
+    o resultado esperado de `exemplos/despesas-exemplo.json` em `src/test/resources`; teste de
+    ponta a ponta pela CLI, lendo o exemplo do repositório sem cópia; comparação por valor
+    (`compareTo` nos números) e verificação textual de `60.00` e `0.00`.
+  - **Atende:** seção 7.1 e critério 1 da seção 9; RN-001 a RN-013 (integração); RN-013.
+  - **Depende de:** T-026.
+  - **Concluída quando:** `ExemploOficialTest` passa: 14 resultados na ordem; 3 integrais, 4
+    parciais, 7 recusadas; `total_aprovado` 585,43; `total_recusado` 1276,41;
+    `total_estornos_ignorados` −45,00; nenhum aviso; cada despesa com status, valores e código de
+    motivo da tabela 7.1; propriedades: `aprovado + recusado = original` e soma dos positivos
+    1861,84 = 585,43 + 1276,41; duas execuções dão o mesmo arquivo.
+  - **Verificar:** `mvn test -Dtest=ExemploOficialTest`
+  - **Commit:** `<hash preenchido depois>`
+
+## Fase 5 — Casos de borda e fechamento
+
+- [ ] **T-028** — Varredura da tabela 7.2: uma linha, um teste
+  - **Objetivo:** conferir linha por linha as tabelas 7.1 e 7.2 da spec (incluindo as 11 linhas
+    acrescentadas pela D-002 e as 2 do complemento) e **criar os testes que faltarem**, nomeados
+    com o rótulo da linha; parametrizados quando só os dados mudam. Qualquer linha que revele
+    comportamento não previsto na spec: parar e avisar, não implementar.
+  - **Atende:** seção 7.2, critério 5 da seção 9; RN-001 a RN-013; D-001; D-002 (PD-1 a PD-7 e
+    confirmações 1 a 4) e complemento.
+  - **Depende de:** T-027.
+  - **Concluída quando:** existe pelo menos um teste por linha da 7.2, listados na matriz de
+    cobertura abaixo (coluna Teste preenchida); `mvn test` passa por inteiro.
+  - **Verificar:** `mvn test`
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-029** — Execução por regra (`@Tag`) e propriedades gerais
+  - **Objetivo:** garantir que cada `RN-001` a `RN-013` roda e passa isoladamente por tag e que as
+    propriedades transversais estão testadas (cada despesa uma vez na saída; só o primeiro
+    impedimento é informado). Sem teste automático de guarda arquitetural (DT-009): a conferência é
+    pela matriz e pela execução por tag.
+  - **Atende:** critério final da seção 9 (cada regra com teste que cita o ID); DT-009.
+  - **Depende de:** T-028.
+  - **Concluída quando:** `mvn test -Dgroups=RN-001` … `-Dgroups=RN-013` executam ao menos um teste
+    cada e passam; matriz de cobertura sem célula vazia.
+  - **Verificar:** `mvn test -Dgroups=RN-001` (repetir de 001 a 013)
+  - **Commit:** `<hash preenchido depois>`
+
+- [ ] **T-030** — Jar executável e documentação de uso
+  - **Objetivo:** confirmar `mvn package` e `java -jar target/motor-reembolso.jar calcular --input
+    ... --output ...` com o exemplo oficial; atualizar o `README.md` com como compilar, testar e
+    rodar; no `CLAUDE.md`, trocar os comandos "previstos" pelos comandos verificados e remover o
+    aviso (commit `docs(...)`).
+  - **Atende:** critério de execução "sem intervenção" da rubrica; DT-008.
+  - **Depende de:** T-029.
+  - **Concluída quando:** a partir de um clone limpo, os comandos do README geram um
+    `resultado.json` igual ao esperado de T-027; `CLAUDE.md` sem a marca "previstos".
+  - **Verificar:** `mvn clean package` · `java -jar target/motor-reembolso.jar calcular --input exemplos/despesas-exemplo.json --output resultado.json`
+  - **Commit:** `<hash preenchido depois>`
 
 ---
 
-## Fase 5 — Envelope (criar no Dia 2)
+## Fase 6 — Envelope (criar no Dia 2)
 
-<Novas tasks a partir da mudança de requisito. Numeração continua de onde parou —
-não reinicie e não renumere as antigas: a numeração é o eixo da rastreabilidade.>
+<Novas tasks a partir da mudança de requisito. Numeração continua de onde parou (T-031 em
+diante) — não reinicie e não renumere as antigas: a numeração é o eixo da rastreabilidade. A
+mudança entra pela spec, depois `DECISIONS.md`, depois novas tasks e só então o código.>
 
 ---
+
+## Sequência de execução
+
+T-001 → T-002 → T-003 → T-004 → T-005 → T-006 → T-007 → T-008 → T-009 → T-010 → T-011 → T-012 →
+T-013 → T-014 → T-015 → T-016 → T-017 → T-018 → T-019 → T-020 → T-021 → T-022 → T-023 → T-024 →
+T-025 → T-026 → T-027 → T-028 → T-029 → T-030.
+
+Podem ser feitas em paralelo, se necessário: T-024 e T-025 (dependem só de T-003 e T-001);
+T-005/T-006 e T-004.
 
 ## Cobertura
 
 Preencha ao fechar cada fase. É a sua própria checagem de rastreabilidade — e é
-exatamente a matriz que a correção vai montar.
+exatamente a matriz que a correção vai montar. A coluna **Commit** recebe o hash depois da
+implementação. Nomes de teste são as classes do `plan.md`, seção 6; os métodos seguem
+`rnNNN_<caso>`.
 
-| Regra da spec | Task | Teste |
-|---|---|---|
-| RN-001 | T-00X | `<nome do teste>` |
-| RN-002 | | |
-| AMB-001 | | |
+### Regras de negócio
+
+| Regra da spec | Task(s) | Teste (classe) | Commit |
+|---|---|---|---|
+| RN-001 Alimentação, saldo diário | T-020 | `Rn001AlimentacaoSaldoDiarioTest` | |
+| RN-002 Transporte, saldo diário | T-021 | `Rn002TransporteSaldoDiarioTest` | |
+| RN-003 Hospedagem por diária | T-009 (validação), T-019 (limite) | `Rn003HospedagemPorDiariaTest` | |
+| RN-004 Reembolso parcial | T-019, T-020, T-021 | `Rn004ReembolsoParcialTest` | |
+| RN-005 Nota fiscal | T-015 | `Rn005NotaFiscalTest` | |
+| RN-006 Viagem | T-018, T-019, T-020, T-021 | `Rn006ViagemTest` | |
+| RN-007 Competência | T-008 (aviso), T-013 (data) | `Rn007CompetenciaTest` | |
+| RN-008 Duplicatas | T-016 | `Rn008DuplicatasTest` | |
+| RN-009 Categorias | T-014 | `Rn009CategoriasTest` | |
+| RN-010 Estornos | T-012 | `Rn010EstornosTest` | |
+| RN-011 Arredondamento | T-004, T-006, T-011, T-012 | `Rn011ArredondamentoTest` | |
+| RN-012 Validação da entrada | T-005, T-006, T-007, T-009, T-010, T-011, T-026 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest`, `CliTest` | |
+| RN-013 Integridade do resultado | T-007, T-022, T-024, T-027 | `Rn013IntegridadeDoResultadoTest`, `EscritorDeSaidaTest`, `ExemploOficialTest` | |
+
+### Ambiguidades e decisões
+
+| Item | Task(s) | Teste (classe) | Commit |
+|---|---|---|---|
+| AMB-001, AMB-002 Saldo diário e ordem de consumo | T-020, T-021 | `Rn001...`, `Rn002...` | |
+| AMB-003 Reembolso parcial | T-019, T-020 | `Rn004ReembolsoParcialTest` | |
+| AMB-004 Diárias | T-009, T-019 | `Rn003HospedagemPorDiariaTest` | |
+| AMB-005, AMB-006 Fronteira e falta de nota | T-015 | `Rn005NotaFiscalTest` | |
+| AMB-007, AMB-008, AMB-009 Viagem, ampliação, conflito | T-018, T-019 | `Rn006ViagemTest` | |
+| AMB-010 Data e fronteiras da competência | T-007, T-008, T-013 | `Rn007CompetenciaTest` | |
+| AMB-011 Duplicata | T-016 | `Rn008DuplicatasTest` | |
+| AMB-012 Variações de categoria | T-014 | `Rn009CategoriasTest` | |
+| AMB-013 Estornos | T-012 | `Rn010EstornosTest` | |
+| AMB-014 Arredondamento | T-004, T-012 | `Rn011ArredondamentoTest` | |
+| AMB-015 Ordem entre regras | T-017, T-023 | `OrdemDasRegrasSecao8Test` | |
+| AMB-016 Dia da semana e plantão | T-020 | `Rn001AlimentacaoSaldoDiarioTest` (`d-012`) | |
+| AMB-017 Hospedagem por despesa | T-019 | `Rn003HospedagemPorDiariaTest` | |
+| AMB-018 Entrada inválida e `id` repetido | T-006, T-007, T-010 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest` | |
+| AMB-019 Um motivo por despesa | T-017, T-022 | `OrdemDasRegrasSecao8Test`, `Rn013...` | |
+| AMB-020 Valor ilegível | T-011 | `Rn012ValidacaoDaEntradaTest` | |
+| AMB-021 Campos opcionais | T-009 | `Rn012ValidacaoDaEntradaTest` | |
+| D-001 (NF antes de duplicata; `id` repetido) | T-010, T-016, T-017 | `Rn008...`, `Rn012...`, `OrdemDasRegrasSecao8Test` | |
+| D-002 PD-1 (valor ilegível) | T-011 | `Rn012ValidacaoDaEntradaTest` | |
+| D-002 PD-2 (opcionais) | T-005, T-009 | `Rn012...`, `LeitorDeEntradaTest` | |
+| D-002 PD-3 (`quantidade_diarias` inteiro) | T-005, T-009 | `Rn003...`, `LeitorDeEntradaTest` | |
+| D-002 PD-4 (chave repetida) | T-006, T-026 | `LeitorDeEntradaTest`, `CliTest` | |
+| D-002 PD-5 (`competencia`) | T-007, T-008 | `Rn012...`, `Rn007...` | |
+| D-002 PD-6 (empate negativo) | T-004, T-012 | `Rn011...`, `Rn010...` | |
+| D-002 PD-7 (lista vazia) | T-007, T-024, T-026 | `Rn012...`, `EscritorDeSaidaTest`, `CliTest` | |
+| D-002 confirmações 1 a 4 e complemento (estrutura) | T-007, T-009, T-011 | `Rn012...`, `Rn003...`, `Rn011...` | |
+| Exemplo oficial (tabela 7.1) | T-027 | `ExemploOficialTest` | |
+| Tabela 7.2 completa | T-028 | (preencher por linha) | |
