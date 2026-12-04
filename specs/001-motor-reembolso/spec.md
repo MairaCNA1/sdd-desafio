@@ -1,6 +1,6 @@
 # Spec — Motor de Cálculo de Reembolso
 
-**Versão:** 1.1 · **Status:** Aprovada · **Última alteração:** 2026-12-01
+**Versão:** 1.2 · **Status:** Aprovada · **Última alteração:** 2026-12-04
 
 > **Regra de ouro deste arquivo:** ele descreve o QUÊ e o PORQUÊ. Nenhuma linha
 > aqui pode citar linguagem, biblioteca, classe, função ou estrutura de pasta.
@@ -65,28 +65,38 @@ nenhuma alteração. Campos e significado:
 
 | Campo | Tipo | Significado | Obrigatório |
 |---|---|---|---|
-| `colaborador.id` | texto | Identificador do colaborador. Repetido na saída. | sim |
+| `colaborador` | objeto | Dados do colaborador. Deve ser um objeto JSON; caso contrário, a entrada é rejeitada (RN-012). | sim |
+| `colaborador.id` | texto | Identificador do colaborador. Repetido na saída. Ausente, `null` ou de outro tipo: a entrada é rejeitada (RN-012). | sim |
 | `colaborador.nome` | texto | Nome. Informativo; não influencia nenhuma regra. | não |
 | `colaborador.centro_custo` | texto | Centro de custo. Informativo; não influencia nenhuma regra. | não |
-| `periodo.competencia` | texto `AAAA-MM` | Mês de competência. Usado só para conferir coerência com `inicio` e `fim` (RN-007). | sim |
+| `periodo` | objeto | Período de apuração. Deve ser um objeto JSON; caso contrário, a entrada é rejeitada (RN-012). | sim |
+| `periodo.competencia` | texto `AAAA-MM` | Mês de competência. Deve ser texto no formato `AAAA-MM` com mês de calendário válido (01 a 12); caso contrário, a entrada é rejeitada (RN-012). Usado só para conferir coerência com `inicio` e `fim` (RN-007). | sim |
 | `periodo.inicio` | data `AAAA-MM-DD` | Primeiro dia aceito, inclusive. | sim |
 | `periodo.fim` | data `AAAA-MM-DD` | Último dia aceito, inclusive. | sim |
-| `despesas` | lista | Despesas do colaborador, na ordem que importa para as regras. | sim |
+| `despesas` | lista | Despesas do colaborador, na ordem que importa para as regras. Pode estar vazia (RN-012). | sim |
 | `despesas[].id` | texto | Identificador da despesa, repetido na saída. Deve ser único no arquivo: a segunda ocorrência de um `id` e as seguintes são inválidas (RN-012). | sim |
 | `despesas[].data` | data `AAAA-MM-DD` | Dia em que a despesa ocorreu. É a única data da despesa (AMB-010). | sim |
 | `despesas[].categoria` | texto | Categoria da despesa. Diferenças de maiúsculas e minúsculas são ignoradas (RN-009). | sim |
-| `despesas[].descricao` | texto | Descrição livre. Usada só na comparação de duplicatas (RN-008); ausente vale texto vazio. | não |
-| `despesas[].fornecedor` | texto | Fornecedor. Usado só na comparação de duplicatas (RN-008); ausente vale texto vazio. | não |
+| `despesas[].descricao` | texto | Descrição livre. Usada só na comparação de duplicatas (RN-008); ausente vale texto vazio; presente e que não seja texto, ou `null`, invalida a despesa (RN-012). | não |
+| `despesas[].fornecedor` | texto | Fornecedor. Usado só na comparação de duplicatas (RN-008); ausente vale texto vazio; presente e que não seja texto, ou `null`, invalida a despesa (RN-012). | não |
 | `despesas[].valor` | número | Valor da despesa em reais. Pode ter mais de duas casas; é arredondado conforme RN-011. Negativo indica estorno (RN-010). | sim |
 | `despesas[].tem_nota_fiscal` | verdadeiro/falso | Indica se há nota fiscal. | sim |
-| `despesas[].quantidade_diarias` | inteiro positivo | **Extensão nossa.** Número de diárias cobertas por uma despesa de hospedagem. Ausente significa 1 (RN-003). | não |
-| `despesas[].em_viagem` | verdadeiro/falso | **Extensão nossa.** Indica que a despesa ocorreu com o colaborador em viagem. Ausente significa falso (RN-006). | não |
+| `despesas[].quantidade_diarias` | inteiro positivo | **Extensão nossa.** Número de diárias cobertas por uma despesa de hospedagem. Ausente significa 1 (RN-003). **Só é lido e validado em despesa de hospedagem:** nas demais categorias é ignorado, inclusive `null` e `2.0`. Em hospedagem, deve ser escrito como número inteiro, sem parte decimal nem expoente (`2` vale; `2.0` não). | não |
+| `despesas[].em_viagem` | verdadeiro/falso | **Extensão nossa.** Indica que a despesa ocorreu com o colaborador em viagem. Ausente significa falso (RN-006). Presente e que não seja verdadeiro/falso, ou `null`, invalida a despesa (RN-012). | não |
 
 **Extensões ao formato original.** `quantidade_diarias` e `em_viagem` não existem no
 formato original; são acréscimos nossos, necessários porque a política pressupõe
 informações que o formato original não traz (AMB-004, AMB-007). Ambos são opcionais:
 um arquivo sem eles, como `exemplos/despesas-exemplo.json`, é válido e é tratado como
 se ambos estivessem no valor padrão. Campos desconhecidos na entrada são ignorados.
+
+**Campos opcionais e chaves repetidas.** Nos campos opcionais de cada despesa (`descricao`,
+`fornecedor`, `em_viagem` e, **somente em despesa de hospedagem**, `quantidade_diarias`), a
+**ausência** da chave usa o padrão indicado; um campo **presente** com tipo incorreto, ou com
+`null`, invalida a despesa (RN-012). Em despesa de outra categoria, `quantidade_diarias` é
+ignorado, qualquer que seja o seu valor (inclusive `null` e `2.0`). `colaborador.nome` e `colaborador.centro_custo` não são validados, pois não
+influenciam nenhuma regra. Um objeto com a mesma chave repetida, em qualquer nível,
+invalida o arquivo inteiro (RN-012).
 
 ### 4.2 Saída
 
@@ -101,7 +111,7 @@ se ambos estivessem no valor padrão. Campos desconhecidos na entrada são ignor
 | `resultados[].id` | texto | Identificador da despesa, copiado da entrada. Se a entrada repetiu um `id`, ele aparece repetido; a posição na lista identifica a despesa. |
 | `resultados[].data` | data | Data da despesa. |
 | `resultados[].categoria` | texto | Categoria em minúsculas, como usada pelas regras. |
-| `resultados[].valor_original` | número | Valor da despesa após arredondamento a duas casas (RN-011). Para estornos, o valor negativo. |
+| `resultados[].valor_original` | número ou nulo | Valor da despesa após arredondamento a duas casas (RN-011). Para estornos, o valor negativo. Nulo se o `valor` não pôde ser lido (RN-012). |
 | `resultados[].valor_aprovado` | número ≥ 0 | Quanto será reembolsado desta despesa. |
 | `resultados[].valor_recusado` | número ≥ 0 | Parte do valor positivo que não será reembolsada. Para estornos, 0.00. |
 | `resultados[].status` | texto | `aprovada_integral`, `aprovada_parcial` ou `recusada`. |
@@ -116,7 +126,11 @@ se ambos estivessem no valor padrão. Campos desconhecidos na entrada são ignor
 | `totais.total_recusado` | número | Soma de `valor_recusado`. |
 | `totais.total_estornos_ignorados` | número ≤ 0 | Soma dos valores negativos que foram recusados como estorno (RN-010). |
 
-Campos que não puderam ser lidos de uma despesa inválida (RN-012) aparecem como nulos.
+Campos que não puderam ser lidos de uma despesa inválida (RN-012) aparecem como nulos, com
+uma exceção: `valor_aprovado` e `valor_recusado` saem sempre numéricos e valem 0.00 quando o
+`valor` não pôde ser lido (essa despesa não contribui com valor monetário para nenhum total).
+Se a lista `despesas` estiver vazia, `resultados` é uma lista vazia, todas as contagens valem
+0 e todos os totais monetários valem 0.00.
 Todo valor monetário da saída tem no máximo duas casas decimais.
 
 **Códigos de motivo:**
@@ -213,7 +227,7 @@ independente do saldo de alimentação, com o mesmo mecanismo da RN-001.
 
 **Regra:** Hospedagem tem limite de R$ 250,00 por diária. O limite de uma despesa de
 hospedagem é 250,00 multiplicado pela `quantidade_diarias`, que é um inteiro positivo
-opcional; ausente significa 1. A quantidade nunca é deduzida de descrição ou de outro
+opcional, escrito como número inteiro (sem parte decimal nem expoente: `2` vale, `2.0` não); ausente significa 1. A quantidade nunca é deduzida de descrição ou de outro
 texto. O limite vale para cada despesa, sem saldo compartilhado entre despesas.
 `quantidade_diarias` em despesa de outra categoria é ignorada.
 **Origem:** política do RH, item 3 (e item 4); AMB-004, AMB-017
@@ -221,8 +235,10 @@ texto. O limite vale para cada despesa, sem saldo compartilhado entre despesas.
 - `d-010` (480,00) sem `quantidade_diarias`: recebe 250,00 e recusa 230,00, mesmo com "2 diarias" na descrição.
 - `d-010` com `quantidade_diarias = 2`: recebe 480,00 integralmente.
 - Hospedagem de 800,00 com `quantidade_diarias = 3` e nota fiscal: recebe 750,00 e recusa 50,00.
-- `quantidade_diarias` igual a 0, negativo, fracionário ou não numérico: despesa recusada por dados inválidos (RN-012).
+- `quantidade_diarias` igual a 0, negativo, fracionário (`1.5`), escrito com parte decimal ou expoente (`2.0`, `2e0`) ou de outro tipo (`"2"`, `true`, `null`), em despesa de hospedagem: despesa recusada por dados inválidos (RN-012).
+- `d-010` com `quantidade_diarias` escrito como `2`: recebe 480,00; escrito como `2.0`: recusada por `DADOS_INVALIDOS`.
 - `quantidade_diarias = 5` em despesa de alimentação: ignorada; vale o saldo de 60,00.
+- `quantidade_diarias` com valor `2.0` ou `null` em despesa de alimentação: também ignorada, porque o campo só é conferido em hospedagem.
 
 ### RN-004 — Reembolso parcial
 
@@ -272,7 +288,7 @@ entrada seja corrigida.
 - `d-003` e `d-004` com `em_viagem` verdadeiro: `d-003` recebe 100,00 (limite 120,00); `d-004` continua recusada por nota fiscal.
 - Hospedagem com uma diária e `em_viagem` verdadeiro: teto 375,00; com `quantidade_diarias = 2`, 750,00.
 - `d-011` (café do hotel) sem o campo: limite normal, apesar de "hotel" na descrição e da hospedagem `d-010` no dia anterior.
-- `em_viagem` com valor que não seja verdadeiro/falso: despesa recusada por dados inválidos (RN-012).
+- `em_viagem` ausente vale falso; `em_viagem` presente com valor que não seja verdadeiro/falso (texto, número ou `null`): despesa recusada por dados inválidos (RN-012).
 - Uma despesa de alimentação do mesmo dia recusada antes do passo 5 (por exemplo, por falta de nota) não entra no grupo: não gera `VIAGEM_INCONSISTENTE` nas demais.
 
 ### RN-007 — Competência
@@ -281,7 +297,7 @@ entrada seja corrigida.
 `periodo.fim`, ambos inclusive. Despesas fora desse intervalo são recusadas, com motivo
 `FORA_DA_COMPETENCIA`. A data usada é sempre a data da despesa, porque a entrada não
 traz data de lançamento. `periodo.inicio` e `periodo.fim` decidem a aceitação;
-`periodo.competencia` é um rótulo. Se `inicio` ou `fim` não pertencem ao mês de
+`periodo.competencia` é um rótulo, mas deve ser válida (RN-012). Se `inicio` ou `fim` não pertencem ao mês de
 `competencia`, o sistema emite o aviso `COMPETENCIA_INCONSISTENTE` e continua usando
 `inicio` e `fim`. Períodos que cobrem só parte do mês de `competencia` são aceitos sem aviso.
 **Origem:** política do RH, item 7; AMB-010
@@ -289,7 +305,8 @@ traz data de lançamento. `periodo.inicio` e `periodo.fim` decidem a aceitação
 - `d-008` (15/04): recusada, `FORA_DA_COMPETENCIA`, apesar do texto "lançado com atraso".
 - `d-014` (31/07): dentro do período, aceita.
 - Com período 01/07 a 31/07: despesas de 01/07 e 31/07 são aceitas; 30/06 e 01/08 são recusadas.
-- `inicio` posterior a `fim`: a entrada é rejeitada como um todo (RN-012).
+- `inicio` posterior a `fim`: a entrada é rejeitada como um todo (RN-012); `inicio` igual a `fim` é válido.
+- `competencia` ausente, que não seja texto, fora do formato `AAAA-MM` ou com mês inexistente (`2026-13`): a entrada é rejeitada (RN-012).
 - Exemplo oficial: sem aviso, pois `inicio` e `fim` estão em 2026-07.
 - `competencia` 2026-07 com `fim` 2026-08-05: aviso `COMPETENCIA_INCONSISTENTE` e cálculo com o período informado.
 - `competencia` 2026-07 com período de 10/07 a 20/07: sem aviso.
@@ -344,7 +361,8 @@ original.
 
 **Regra:** Valores monetários da entrada são arredondados para duas casas decimais
 pela regra decimal de metade para cima (o terceiro dígito 5 ou mais sobe; 4 ou menos
-mantém) antes de qualquer outra regra. Nenhum cálculo posterior usa valor com mais de
+mantém) antes de qualquer outra regra. Em valor negativo, a regra vale sobre o valor
+absoluto: o empate se afasta do zero. Nenhum cálculo posterior usa valor com mais de
 duas casas, e o resultado de cada operação não pode diferir em nenhum centavo do cálculo
 decimal exato.
 **Origem:** a política do RH não menciona arredondamento; AMB-014
@@ -352,31 +370,55 @@ decimal exato.
 - `d-011` (33,333): vira 33,33; aprovado 33,33.
 - 33,335 vira 33,34. 33,3349 vira 33,33. 0,005 vira 0,01. 0,004 vira 0,00.
 - 100,004 vira 100,00 e 100,005 vira 100,01 (efeito na RN-005).
+- −0,005 vira −0,01: a despesa é recusada como `VALOR_NEGATIVO` e `total_estornos_ignorados` recebe −0,01. −45,005 vira −45,01.
+- −0,004 e 0,004 viram 0,00: a despesa é recusada por `DADOS_INVALIDOS` (valor zero depois de arredondado, RN-012).
 
 ### RN-012 — Validação da entrada
 
 **Regra:** Uma despesa é inválida, e recusada com motivo `DADOS_INVALIDOS`, se:
-- faltar algum campo obrigatório (`id`, `data`, `categoria`, `valor`, `tem_nota_fiscal`);
+- faltar algum campo obrigatório (`id`, `data`, `categoria`, `valor`, `tem_nota_fiscal`), ou ele estar presente como `null`;
 - `data` não for uma data válida;
-- `valor` não for número ou for zero;
-- `tem_nota_fiscal` ou `em_viagem` não forem verdadeiro/falso;
-- `quantidade_diarias` for informada em despesa de hospedagem e não for inteiro positivo;
+- `valor` não for número (inclusive `null`) ou for zero depois de arredondado (RN-011);
+- `tem_nota_fiscal` ou `em_viagem` não forem verdadeiro/falso (inclusive `null`);
+- `quantidade_diarias` for informada em despesa de hospedagem e não for um inteiro positivo escrito como número inteiro, sem parte decimal nem expoente (inclusive `null`; `2.0` e `2e0` são inválidos);
+- `descricao` ou `fornecedor` forem informados e não forem texto (inclusive `null`);
 - o `id` já tiver aparecido em uma despesa anterior do arquivo: a primeira ocorrência do `id` não é afetada por esta condição; cada ocorrência seguinte é recusada, qualquer que seja o seu conteúdo e mesmo que seja idêntica à primeira, e a descrição do motivo cita a posição da primeira ocorrência. A condição depende só do `id`, não de a primeira ocorrência ser válida nos demais aspectos.
 
-Despesa inválida não impede as demais e não consome saldo. Se a entrada como um todo for
-ilegível, sem `colaborador.id`, sem `periodo` válido ou sem lista `despesas`, ou se
-`periodo.inicio` for posterior a `periodo.fim`, o sistema não produz resultado e informa
-o erro de forma legível.
-**Origem:** a política do RH não trata dados inválidos nem identificadores; AMB-018
+Despesa inválida não impede as demais e não consome saldo. Nos campos opcionais da despesa,
+a **ausência** usa o padrão definido neste documento; um campo **presente** com tipo incorreto
+ou com `null` invalida a despesa. `quantidade_diarias` só é conferida em despesa de hospedagem
+(RN-003).
+
+Quando o `valor` não pôde ser lido (ausente, `null` ou não numérico), `valor_original` sai
+nulo, `valor_aprovado` e `valor_recusado` saem 0.00 e a despesa não contribui com valor
+monetário para nenhum total (conta apenas em `recusadas`).
+
+Se a entrada como um todo for ilegível, tiver um objeto com chave repetida (em qualquer
+nível), não tiver `colaborador` como objeto, não tiver `colaborador.id` como texto (ausente,
+`null` ou de outro tipo), não tiver `periodo` válido ou não tiver `despesas` como lista, o
+sistema não produz resultado e informa o erro de forma legível. O `periodo` é válido quando
+é um objeto JSON e `competencia` é texto no formato `AAAA-MM` com mês de calendário válido (01 a 12),
+`inicio` e `fim` são datas válidas e `inicio` não é posterior a `fim` (`inicio` igual a `fim`
+vale). A lista `despesas` pode estar vazia.
+**Origem:** a política do RH não trata dados inválidos nem identificadores; AMB-018, AMB-020, AMB-021
 **Aceite:**
-- Despesa sem `valor`: `recusada`, `DADOS_INVALIDOS`, campos não lidos nulos na saída; as outras despesas são calculadas normalmente.
+- Despesa sem `valor`, com `valor` `null` ou com `valor` em texto (`"72.50"`): `recusada`, `DADOS_INVALIDOS`, `valor_original` nulo, `valor_aprovado` 0,00 e `valor_recusado` 0,00; os demais campos não lidos nulos; as outras despesas são calculadas normalmente.
+- Entrada com essa despesa e `d-006`: `total_aprovado` 54,90, `total_recusado` 0,00, `aprovadas_integralmente` 1 e `recusadas` 1 (a despesa de valor ilegível não contribui com valor monetário).
 - Despesa com valor 0,00: `recusada`, `DADOS_INVALIDOS`.
 - Duas despesas com `id` `d-006`, a segunda com outro conteúdo: a primeira é calculada normalmente; a segunda é `recusada` com `DADOS_INVALIDOS` (id repetido); a saída tem uma entrada para cada uma, em ordem.
 - Segunda despesa com `id` repetido e conteúdo idêntico ao da primeira: motivo `DADOS_INVALIDOS`, não `DUPLICATA`.
 - Três despesas com o mesmo `id`: a primeira é calculada; a segunda e a terceira são recusadas por `id` repetido.
 - Primeira ocorrência do `id` recusada por outro motivo: duas despesas com o `id` `d-008`, a primeira a do exemplo (15/04, fora do período) e a segunda de alimentação, 07/07, 20,00, com nota e dentro do período. A primeira é `recusada` com `FORA_DA_COMPETENCIA`; a segunda é `recusada` com `DADOS_INVALIDOS` por `id` repetido (a descrição cita a posição da primeira), aprovado 0,00 e sem consumir saldo. A recusa da primeira não libera o `id`.
 - Despesa recusada por `id` repetido não consome saldo: a despesa seguinte do mesmo dia recebe o saldo como se ela não existisse.
-- `inicio` posterior a `fim`, ou arquivo sem a lista `despesas`: sem resultado, erro explicado.
+- `colaborador` ausente, `null` ou que não seja objeto (texto, número, lista); `periodo` ausente, `null` ou que não seja objeto; `colaborador.id` ausente, `null` ou de outro tipo (por exemplo, número `417`): sem resultado, erro explicado. `colaborador.nome` e `colaborador.centro_custo` com qualquer tipo: entrada válida.
+- `inicio` posterior a `fim`, ou arquivo com `despesas` ausente, `null` ou que não seja uma lista: sem resultado, erro explicado.
+- Lista `despesas` vazia: `resultados` vazia; `quantidade_despesas`, `aprovadas_integralmente`, `aprovadas_parcialmente` e `recusadas` iguais a 0; `total_aprovado`, `total_recusado` e `total_estornos_ignorados` iguais a 0,00.
+- `em_viagem` ausente: vale falso e a despesa é calculada normalmente; `em_viagem: null` ou `em_viagem: "true"`: `DADOS_INVALIDOS`.
+- `descricao` ou `fornecedor` ausente: texto vazio, despesa calculada normalmente; presente como `null` ou como número: `DADOS_INVALIDOS`.
+- `quantidade_diarias`: ver RN-003 (`2` vale; `2.0` e `null` em hospedagem invalidam a despesa).
+- Objeto com chave repetida (por exemplo, dois `valor` na mesma despesa, mesmo com valores iguais, ou dois `id` em `colaborador`): sem resultado, erro explicado; o arquivo inteiro é rejeitado.
+- `competencia` ausente, `null`, número, `2026-7`, `2026-13`, `2026-00` ou `julho de 2026`: sem resultado, erro explicado. `inicio` ou `fim` que não seja data válida (por exemplo, `2026-02-30`): sem resultado, erro explicado. `inicio` igual a `fim`: entrada válida.
+- `valor` de 0,004 ou −0,004: arredonda para 0,00; despesa `recusada` por `DADOS_INVALIDOS` (ver RN-011).
 
 ### RN-013 — Integridade do resultado
 
@@ -393,6 +435,7 @@ sempre exatamente o mesmo resultado.
 - `total_aprovado` é igual à soma de `valor_aprovado`; `total_recusado`, à soma de `valor_recusado`.
 - Duas execuções com a mesma entrada produzem saídas idênticas.
 - Exemplo oficial: 14 resultados, na ordem de `d-001` a `d-014`; 3 + 4 + 7 = 14.
+- Lista `despesas` vazia: `resultados` vazia e todos os totais zerados (RN-012).
 
 ---
 
@@ -431,9 +474,9 @@ Tipos: **U** = unidade de aplicação, **F** = fronteira, **D** = dado ausente.
 ### AMB-004 — Quantas diárias tem uma despesa de hospedagem (D)
 
 **Texto original do RH:** "Hospedagem tem limite de **R$ 250 por diária**."
-**O que não está claro:** a entrada traz um valor total e nenhuma contagem de diárias; a quantidade aparece apenas em texto livre ("2 diarias", "3 noites"); e o que fazer com o campo se vier em outra categoria.
-**Decisão:** o número de diárias vem de um campo opcional `quantidade_diarias` (inteiro positivo); ausente significa 1; a descrição nunca é lida para isso; em despesa de outra categoria, o campo é ignorado.
-**Justificativa:** texto livre não é confiável nem verificável; assumir 1 diária nunca paga a mais do que foi declarado, e o campo oferece um caminho explícito de correção; o campo só tem significado em hospedagem, e recusar outras despesas por um campo irrelevante puniria o colaborador sem motivo.
+**O que não está claro:** a entrada traz um valor total e nenhuma contagem de diárias; a quantidade aparece apenas em texto livre ("2 diarias", "3 noites"); o que fazer com o campo se vier em outra categoria; e se `2.0` conta como inteiro.
+**Decisão:** o número de diárias vem de um campo opcional `quantidade_diarias` (inteiro positivo); ausente significa 1; a descrição nunca é lida para isso; em despesa de outra categoria, o campo é ignorado; o valor deve ser escrito como número inteiro, sem parte decimal nem expoente (`2.0` é inválido).
+**Justificativa:** texto livre não é confiável nem verificável; assumir 1 diária nunca paga a mais do que foi declarado, e o campo oferece um caminho explícito de correção; o campo só tem significado em hospedagem, e recusar outras despesas por um campo irrelevante puniria o colaborador sem motivo. O formato inteiro é verificável sem interpretação: aceitar `2.0` exigiria decidir quando um número com parte decimal conta como inteiro, e recusar nunca paga a mais do que foi declarado.
 **Regra afetada:** RN-003 (caso `d-010`: 250,00 no exemplo oficial, 480,00 se `quantidade_diarias = 2`)
 
 ### AMB-005 — Fronteira do "acima de R$ 100" e sobre que valor (F)
@@ -479,9 +522,9 @@ Tipos: **U** = unidade de aplicação, **F** = fronteira, **D** = dado ausente.
 ### AMB-010 — Que data e quais fronteiras definem a competência (F, D)
 
 **Texto original do RH:** "Despesas devem ser **lançadas** dentro do período de competência."
-**O que não está claro:** "lançadas" sugere data de lançamento, que a entrada não traz; se `inicio` e `fim` são inclusivos; o que vale se `competencia` e `inicio`/`fim` discordarem, e o que é discordar.
-**Decisão:** usa-se a data da despesa; `inicio` e `fim` são inclusivos e decidem a aceitação; `competencia` é rótulo. Há discordância quando `inicio` ou `fim` não pertencem ao mês de `competencia`; ela gera aviso e não bloqueia. Períodos que cobrem só parte do mês não geram aviso.
-**Justificativa:** a data da despesa é o único dado disponível, e o último dia do período pertence ao período; o aviso informa sem bloquear, pois quem define a janela aceita são `inicio` e `fim`.
+**O que não está claro:** "lançadas" sugere data de lançamento, que a entrada não traz; se `inicio` e `fim` são inclusivos; o que vale se `competencia` e `inicio`/`fim` discordarem, e o que é discordar; e o que fazer se `competencia` for inválida.
+**Decisão:** usa-se a data da despesa; `inicio` e `fim` são inclusivos e decidem a aceitação; `competencia` é rótulo. Há discordância quando `inicio` ou `fim` não pertencem ao mês de `competencia`; ela gera aviso e não bloqueia. Períodos que cobrem só parte do mês não geram aviso. `competencia` deve ser texto no formato `AAAA-MM` com mês de calendário válido; ausente, de outro tipo ou com mês inexistente (como `2026-13`), a entrada é rejeitada.
+**Justificativa:** a data da despesa é o único dado disponível, e o último dia do período pertence ao período; o aviso informa sem bloquear, pois quem define a janela aceita são `inicio` e `fim`. Como `competencia` é obrigatória, um valor impossível de interpretar é erro de entrada, e não um rótulo a ignorar.
 **Regra afetada:** RN-007 (`d-008`, `d-014`)
 
 ### AMB-011 — O que é "tratar" uma duplicata (U)
@@ -511,9 +554,9 @@ Tipos: **U** = unidade de aplicação, **F** = fronteira, **D** = dado ausente.
 ### AMB-014 — Casas decimais e arredondamento (F)
 
 **Texto original do RH:** (a política não menciona arredondamento)
-**O que não está claro:** o que fazer com valor de três casas, e se o arredondamento é do valor de entrada ou do resultado.
-**Decisão:** arredonda-se o valor de entrada para duas casas, metade para cima, antes de qualquer regra; os resultados já saem com duas casas.
-**Justificativa:** dinheiro tem centavos e a convenção comercial é metade para cima; arredondar na entrada faz todas as regras operarem sobre o mesmo valor.
+**O que não está claro:** o que fazer com valor de três casas, e se o arredondamento é do valor de entrada ou do resultado; e para que lado vai o empate em valores negativos.
+**Decisão:** arredonda-se o valor de entrada para duas casas, metade para cima, antes de qualquer regra; os resultados já saem com duas casas. Em valores negativos, o arredondamento vale sobre o valor absoluto: o empate se afasta do zero (−0,005 vira −0,01).
+**Justificativa:** dinheiro tem centavos e a convenção comercial é metade para cima; arredondar na entrada faz todas as regras operarem sobre o mesmo valor. Um único sentido de arredondamento (pelo valor absoluto) vale para positivos e negativos.
 **Regra afetada:** RN-011, RN-005 (`d-011`)
 
 ### AMB-015 — Ordem entre as regras (F)
@@ -543,9 +586,9 @@ Tipos: **U** = unidade de aplicação, **F** = fronteira, **D** = dado ausente.
 ### AMB-018 — Entrada inválida e `id` repetido (D)
 
 **Texto original do RH:** (a política não trata dados inválidos nem identificadores de despesa)
-**O que não está claro:** o que fazer com uma despesa de dados faltantes ou malformados, com valor zero, ou com `id` já usado; e se um erro numa despesa deve derrubar o cálculo inteiro.
-**Decisão:** despesa inválida é recusada com `DADOS_INVALIDOS` sem impedir as demais; valor zero é inválido; em `id` repetido, a primeira ocorrência é preservada e as seguintes são recusadas, mantendo-se uma entrada de resultado para cada item do arquivo; arquivo ilegível ou sem os campos obrigatórios de colaborador, período ou lista de despesas produz erro e nenhum resultado.
-**Justificativa:** um erro em um item não deve impedir o reembolso dos demais; o `id` é a referência pela qual o colaborador e o financeiro identificam a despesa, e escolher a primeira ocorrência pela ordem do arquivo é determinístico e coerente com as demais regras. O `id` repetido é tratado como dado inválido, e não como duplicata, porque independe do conteúdo.
+**O que não está claro:** o que fazer com uma despesa de dados faltantes ou malformados, com valor zero, ou com `id` já usado; e se um erro numa despesa deve derrubar o cálculo inteiro; e o que fazer com chave repetida no mesmo objeto e com lista de despesas vazia.
+**Decisão:** despesa inválida é recusada com `DADOS_INVALIDOS` sem impedir as demais; valor zero é inválido; em `id` repetido, a primeira ocorrência é preservada e as seguintes são recusadas, mantendo-se uma entrada de resultado para cada item do arquivo; arquivo ilegível ou sem os campos obrigatórios de colaborador, período ou lista de despesas produz erro e nenhum resultado; um objeto com chave repetida invalida o arquivo inteiro; a lista `despesas` vazia é válida e produz um resultado vazio.
+**Justificativa:** um erro em um item não deve impedir o reembolso dos demais; o `id` é a referência pela qual o colaborador e o financeiro identificam a despesa, e escolher a primeira ocorrência pela ordem do arquivo é determinístico e coerente com as demais regras. O `id` repetido é tratado como dado inválido, e não como duplicata, porque independe do conteúdo. Chave repetida torna ambíguo qual valor vale, e resolvê-la em silêncio esconderia o conflito; uma lista vazia é entrada legítima (um período sem despesas) e produz um resultado vazio coerente.
 **Regra afetada:** RN-012, RN-013
 
 ### AMB-019 — Quantos motivos informar (F)
@@ -555,6 +598,22 @@ Tipos: **U** = unidade de aplicação, **F** = fronteira, **D** = dado ausente.
 **Decisão:** informa-se exatamente um motivo: o primeiro impedimento na ordem da seção 8; os passos seguintes não são avaliados para aquela despesa.
 **Justificativa:** a ordem explícita torna o motivo previsível e verificável; avaliar todas as regras exigiria decidir o efeito de regras que, pela ordem, nem se aplicam à despesa já recusada.
 **Regra afetada:** RN-013, seção 8
+
+### AMB-020 — Despesa cujo valor não pôde ser lido (D)
+
+**Texto original do RH:** (a política não trata dados ilegíveis)
+**O que não está claro:** quando o `valor` está ausente, é `null` ou não é número, o que sai em `valor_aprovado` e `valor_recusado` (nulo ou zero) e se a despesa afeta os totais.
+**Decisão:** `valor_original` sai nulo; `valor_aprovado` e `valor_recusado` saem 0.00; a despesa é recusada com `DADOS_INVALIDOS`, conta em `recusadas` e não contribui com valor monetário para nenhum total.
+**Justificativa:** nada pode ser aprovado sobre um valor desconhecido; manter os dois campos sempre numéricos faz os totais somarem sem tratar nulos, e o `valor_original` nulo já distingue "valor não lido" de "nada a recusar".
+**Regra afetada:** RN-012, RN-013
+
+### AMB-021 — Campos opcionais ausentes, nulos ou com tipo incorreto (D)
+
+**Texto original do RH:** (a política não trata o formato dos dados)
+**O que não está claro:** se `"em_viagem": null` é o mesmo que não informar o campo; o que fazer com uma `descricao` ou um `fornecedor` que não seja texto.
+**Decisão:** nos campos opcionais da despesa, a ausência da chave usa o padrão definido; um campo presente com tipo incorreto, ou com `null`, invalida a despesa. Vale para `descricao`, `fornecedor`, `em_viagem` e, em despesa de hospedagem, `quantidade_diarias`. `colaborador.nome` e `colaborador.centro_custo` não são validados.
+**Justificativa:** uma regra só e verificável: apenas a ausência da chave autoriza o padrão; tratar um dado presente e errado como ausente pagaria a mais ou a menos sem aviso.
+**Regra afetada:** RN-003, RN-006, RN-012
 
 ---
 
@@ -623,6 +682,19 @@ dos valores positivos da entrada, já arredondados, é 1861,84 = 585,43 + 1276,4
 | `inicio` posterior a `fim` | | Entrada rejeitada com erro legível; sem resultado | RN-012 |
 | `competencia` 2026-07 com `fim` 2026-08-05 | | Aviso `COMPETENCIA_INCONSISTENTE`; segue com `inicio`/`fim` | RN-007 |
 | `competencia` 2026-07 com período 10/07 a 20/07 | | Sem aviso | RN-007 |
+| Despesa sem `valor` legível | `valor` ausente, `null` ou `"72.50"` (texto) | `recusada`, `DADOS_INVALIDOS`; `valor_original` nulo; aprovado e recusado 0,00; não entra nos totais monetários | RN-012 |
+| `em_viagem` ausente, `null` ou texto | d-014 com cada variação | Ausente: vale falso e recebe 60,00. `null` ou `"true"`: `DADOS_INVALIDOS` | RN-006, RN-012 |
+| `descricao` ou `fornecedor` ausente, `null` ou número | d-006 com cada variação | Ausente: texto vazio e calculada normalmente. `null` ou número: `DADOS_INVALIDOS` | RN-012 |
+| `quantidade_diarias` escrito como `2` e como `2.0` | d-010 | `2`: recebe 480,00. `2.0`: `DADOS_INVALIDOS` | RN-003, RN-012 |
+| `quantidade_diarias` `2.0` ou `null` em alimentação | d-014 | Ignorado; recebe 60,00 | RN-003 |
+| Chave repetida no mesmo objeto | dois `valor` na mesma despesa, com o mesmo valor | Entrada rejeitada; sem resultado | RN-012 |
+| `competencia` inválida | ausente, `2026-13`, `2026-7` ou número | Entrada rejeitada; sem resultado | RN-012 |
+| `inicio` igual a `fim` | período de 15/07 a 15/07 | Entrada válida; só despesas de 15/07 são aceitas | RN-007, RN-012 |
+| Estorno com empate de arredondamento | valor −0,005 | Vira −0,01; `recusada`, `VALOR_NEGATIVO`; `total_estornos_ignorados` = −0,01 | RN-011, RN-010 |
+| Valor que arredonda para zero | valor 0,004 ou −0,004 | Vira 0,00; `recusada`, `DADOS_INVALIDOS` | RN-011, RN-012 |
+| Lista `despesas` vazia | `despesas: []` | `resultados` vazia; contagens 0; totais 0,00 | RN-012, RN-013 |
+| Estrutura de `colaborador` e `periodo` inválida | `colaborador` ou `periodo` ausente, `null`, texto ou lista | Entrada rejeitada; sem resultado | RN-012 |
+| `colaborador.id` inválido | ausente, `null` ou número (`417`) | Entrada rejeitada; sem resultado | RN-012 |
 
 ## 8. Ordem de aplicação das regras
 
@@ -631,7 +703,7 @@ A ordem muda o resultado: por exemplo, se o limite fosse aplicado antes da nota 
 despesa, as regras se aplicam nesta ordem e **a primeira que impede o reembolso define
 o motivo**; as seguintes não são avaliadas para aquela despesa (AMB-019).
 
-1. **Validação de campos e valores (RN-012, RN-010, RN-011).** Primeiro, campos e tipos válidos, e `id` ainda não usado; depois, valor arredondado a duas casas (valor zero é inválido; valor negativo é recusado como estorno).
+1. **Validação de campos e valores (RN-012, RN-010, RN-011).** Primeiro, campos e tipos válidos (obrigatório ausente ou `null`, e opcional presente com tipo incorreto ou `null`, invalidam a despesa) e `id` ainda não usado; depois, valor arredondado a duas casas (valor zero é inválido; valor negativo é recusado como estorno).
 2. **Competência e categoria (RN-007, RN-009).** Primeiro a competência, depois a categoria; a categoria é normalizada por caixa.
 3. **Nota fiscal (RN-005).** Sobre o valor original arredondado.
 4. **Duplicatas (RN-008).** Entre as despesas que passaram nos passos 1 a 3, a primeira ocorrência na ordem do arquivo segue; as seguintes são recusadas. Assim, uma despesa recusada por falta de nota não impede que outra ocorrência comprovada seja avaliada.
@@ -640,6 +712,9 @@ o motivo**; as seguintes não são avaliadas para aquela despesa (AMB-019).
 7. **Registro (RN-013).** Resultado, status, motivo e totais.
 
 **Despesa recusada em qualquer passo não consome saldo.**
+
+A validação do arquivo inteiro (chave repetida, `colaborador` como objeto e `colaborador.id`
+como texto, período, lista de despesas; RN-012) acontece antes do passo 1; se falhar, não há resultado.
 
 ## 9. Critérios de aceite
 
@@ -657,7 +732,14 @@ O sistema está pronto quando:
 - [ ] Um arquivo no formato original, sem `em_viagem` nem `quantidade_diarias`, é aceito.
 - [ ] Nenhum valor monetário da saída tem mais de duas casas decimais, e nenhum centavo difere do cálculo decimal exato.
 - [ ] Nenhuma regra altera seu comportamento por causa do texto de `descricao` ou `fornecedor`, exceto a comparação de duplicatas.
-- [ ] Despesas inválidas são recusadas sem impedir as demais; entrada ilegível ou sem os campos obrigatórios do período e do colaborador gera erro legível e nenhum resultado.
+- [ ] Despesas inválidas são recusadas sem impedir as demais; entrada ilegível, com chave repetida, com período inválido, com `colaborador` ou `periodo` que não seja objeto, com `colaborador.id` ausente, `null` ou que não seja texto, ou sem lista de despesas gera erro legível e nenhum resultado.
+- [ ] Despesa cujo `valor` não pôde ser lido sai com `valor_original` nulo e 0,00 em aprovado e recusado, e não contribui com valor monetário para os totais (RN-012).
+- [ ] Campo opcional ausente usa o padrão; presente com tipo incorreto ou `null` invalida a despesa (RN-012).
+- [ ] `quantidade_diarias` só vale escrito como número inteiro: `2` vale e `2.0` invalida a despesa em hospedagem; em outras categorias o campo é ignorado, inclusive `null` e `2.0` (RN-003, RN-012).
+- [ ] Chave repetida em qualquer objeto rejeita o arquivo inteiro, sem resultado (RN-012).
+- [ ] `competencia` ausente, de outro tipo ou com mês inexistente rejeita a entrada; `competencia` válida mas divergente de `inicio`/`fim` gera apenas o aviso (RN-007, RN-012).
+- [ ] O empate de arredondamento em valor negativo se afasta do zero: −0,005 vira −0,01 (RN-011).
+- [ ] A lista `despesas` vazia produz `resultados` vazia, contagens 0 e totais monetários 0,00 (RN-012).
 - [ ] Cada regra RN-001 a RN-013 tem pelo menos um teste automatizado que cita seu ID.
 
 ### Limitações conhecidas
@@ -672,9 +754,13 @@ O sistema está pronto quando:
 - **Uma despesa recusada por saldo esgotado** recebe 0,00 mesmo que, isoladamente, estivesse dentro do limite.
 - **Só o primeiro impedimento é informado:** uma despesa recusada por mais de um motivo mostra apenas o primeiro na ordem da seção 8.
 - **Arquivos com mais de um colaborador ou período** não são suportados e seu comportamento não é especificado.
+- **Chave repetida invalida o arquivo inteiro,** mesmo quando os valores repetidos são iguais; a correção é na entrada (RN-012).
+- **Inteiro escrito com parte decimal** (`2.0`) é recusado em `quantidade_diarias` de despesa de hospedagem, mesmo representando um inteiro; em outras categorias o campo é ignorado (RN-003).
+- **`colaborador.id` numérico** (por exemplo, `417`) é rejeitado, mesmo sendo um identificador plausível; o contrato exige texto (RN-012).
+- **Despesa de valor ilegível** sai com 0,00 em aprovado e recusado; só o `valor_original` nulo a distingue de uma despesa sem nada a recusar (RN-012).
 
 ## 10. O que fica em aberto
 
 Nenhuma decisão de negócio permanece pendente: todas as ambiguidades têm decisão e
-justificativa na seção 6 (AMB-001 a AMB-019). O que resta são as limitações conhecidas
+justificativa na seção 6 (AMB-001 a AMB-021). O que resta são as limitações conhecidas
 da seção 9 e os itens declarados fora de escopo na seção 3.
