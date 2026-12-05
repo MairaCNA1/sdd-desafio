@@ -10,6 +10,86 @@ Ordem cronológica inversa: a mais recente primeiro.
 
 ---
 
+## D-003 — Limite de tamanho para números da entrada (`valor`) · `2026-12-05`
+
+**Data da decisão:** 2026-12-05.
+
+**Gatilho:** execução da T-011 (valor ilegível e valor zero). Ao planejar o arredondamento do
+`valor`, a análise do plano apontou "números enormes" como risco de exceção não tratada
+(`plan.md`, seção 7). Um teste descartável em Java 21 confirmou o problema com números bem
+formados: `1E999999999`, `-1E999999999` e `1E-999999999` fazem o arredondamento lançar
+`ArithmeticException`; `1E-2147483648` faz a leitura lançar `NumberFormatException`; `1E10000000`
+funciona, mas leva 5,5 s e gera 11 milhões de dígitos; `1E100000` e `1E1000000` funcionam.
+A spec 1.2 e o plano 1.2 não definiam o comportamento (o plano dizia só "exceção inesperada: código
+3" e "número grande demais para o Jackson: arquivo ilegível, código 1").
+
+**Alternativas avaliadas:**
+
+| | Tratamento | Consequência |
+|---|---|---|
+| A | Despesa inválida (`DADOS_INVALIDOS`, `valor_original` nulo) quando o arredondamento lança exceção | Coerente com "um item ruim não derruba os outros", mas não cobre a faixa lenta e pesada em memória. |
+| B | Erro de arquivo, código 1 | Um item ruim derruba o arquivo inteiro; contradiz o espírito da AMB-018. |
+| C | Deixar como exceção inesperada, código 3 | Nenhuma regra nova, mas o resultado é imprevisível e a faixa lenta continua. |
+| **D** | **A, com limites explícitos de tamanho (escolhida)** | Cobre as duas faixas; exige fixar os limites, que são regra nova. |
+
+**Decisão (autor, 2026-12-05): opção D.** Um número bem formado é "de tamanho extremo" se
+passar de qualquer um destes limites, conferidos sobre o número como foi escrito e antes de
+qualquer arredondamento:
+
+1. mais de 1.000 dígitos no coeficiente (todos os dígitos escritos antes do expoente, contando
+   os da parte decimal e os zeros, sem sinal nem ponto);
+2. expoente escrito fora do intervalo de −1.000 a +1.000;
+3. mais de 1.000 dígitos na parte inteira do valor, depois de aplicado o expoente (zeros à
+   esquerda não contam; o valor zero nunca excede este limite).
+
+Em `valor`, a despesa é recusada com `DADOS_INVALIDOS` e `valor_original` nulo (como o valor não
+lido da AMB-020), sem derrubar as demais despesas. Número mal formado continua tornando o arquivo
+ilegível. Não vira erro de arquivo nem código de saída 3.
+
+**O que mudou na spec** (1.2 → 1.3): seção 4.1 (parágrafo "Tamanho dos números" e linha de
+`valor`), seção 4.2 (`valor_original` nulo), RN-012 (regra, definição, 6 aceites), seção 8,
+passo 1, **AMB-022 (nova)**, seção 7.2 (6 linhas novas), seção 9 (1 critério e 1 limitação),
+seção 10 (AMB-001 a AMB-022).
+
+**Esclarecimento adotado ao redigir (dentro da decisão, sem regra nova):** os mesmos limites se
+aplicam a qualquer número da entrada, e o único outro número lido de uma despesa é
+`quantidade_diarias` (só em hospedagem). Nela, um número de tamanho extremo invalida a despesa,
+em vez de ser tratado como arquivo ilegível; em outras categorias o campo continua ignorado. O
+autor pode reverter este item se quiser restringir os limites ao `valor`.
+
+**O que isso invalidou:**
+
+- Nenhuma decisão aprovada, nenhum valor e nenhum total do exemplo oficial.
+- O comportamento técnico da T-006 ("número com mais de 1.000 caracteres é erro de arquivo",
+  limite padrão do Jackson; `plan.md`, DT-011-A e DT-003): agora um número bem formado desse
+  tamanho é classificado individualmente. A linha da DT-011-A foi substituída e a DT-003
+  ganhou o tratamento descrito abaixo.
+- A afirmação do plano de que `quantidade_diarias` não tem teto: passa a valer o limite de 1.000
+  dígitos (na prática já havia um teto de 1.000 caracteres, por causa do limite do Jackson).
+
+**Impacto técnico no `plan.md`** (1.2 → 1.3): o Jackson em modo árvore (`readTree`) não permite
+classificar cada número individualmente: o limite padrão de 1.000 caracteres do analisador
+transforma um número longo em erro de arquivo, e `1E-2147483648` aborta a leitura inteira com
+`NumberFormatException`. O leitor passa a ler pelos tokens do analisador (`JsonParser`), que
+entrega o texto de cada número sem criar `BigDecimal`, e a classificar o tamanho pelo texto antes
+de qualquer conversão (DT-003, DT-012). A arquitetura (leitor, valores brutos, núcleo) e o
+Jackson como biblioteca não mudam.
+
+**Tasks afetadas:** T-006 (ajuste corretivo do leitor, com rastreabilidade em T-011; T-006
+continua `[x]` com o mesmo hash), T-011 (limites e tamanho extremo), T-012 (estorno: valor de
+tamanho extremo, mesmo negativo, não é estorno). T-009 e T-010 não mudam. Nenhuma task concluída
+foi reaberta.
+
+**Casos de teste novos:** `1E999999999`, `-1E999999999`, `1E-999999999`, `1E-2147483648`;
+exatamente nos limites e imediatamente além (coeficiente, expoente e dígitos inteiros);
+número mal formado contra número bem formado grande; arquivo com uma despesa de tamanho extremo
+e outra válida; `quantidade_diarias` de tamanho extremo.
+
+**Custo:** 4 arquivos de documentação (`spec.md`, `plan.md`, `tasks.md` e este registro) e um
+ajuste interno do leitor (T-011); sem mudança em tasks concluídas além desse ajuste.
+
+---
+
 ## D-002 — Sete comportamentos de borda da entrada e da saída (PD-1 a PD-7) · `2026-12-04`
 
 **Data da decisão:** 2026-12-04.

@@ -1,6 +1,6 @@
 # Spec — Motor de Cálculo de Reembolso
 
-**Versão:** 1.2 · **Status:** Aprovada · **Última alteração:** 2026-12-04
+**Versão:** 1.3 · **Status:** Aprovada · **Última alteração:** 2026-12-05
 
 > **Regra de ouro deste arquivo:** ele descreve o QUÊ e o PORQUÊ. Nenhuma linha
 > aqui pode citar linguagem, biblioteca, classe, função ou estrutura de pasta.
@@ -79,7 +79,7 @@ nenhuma alteração. Campos e significado:
 | `despesas[].categoria` | texto | Categoria da despesa. Diferenças de maiúsculas e minúsculas são ignoradas (RN-009). | sim |
 | `despesas[].descricao` | texto | Descrição livre. Usada só na comparação de duplicatas (RN-008); ausente vale texto vazio; presente e que não seja texto, ou `null`, invalida a despesa (RN-012). | não |
 | `despesas[].fornecedor` | texto | Fornecedor. Usado só na comparação de duplicatas (RN-008); ausente vale texto vazio; presente e que não seja texto, ou `null`, invalida a despesa (RN-012). | não |
-| `despesas[].valor` | número | Valor da despesa em reais. Pode ter mais de duas casas; é arredondado conforme RN-011. Negativo indica estorno (RN-010). | sim |
+| `despesas[].valor` | número | Valor da despesa em reais. Pode ter mais de duas casas; é arredondado conforme RN-011. Negativo indica estorno (RN-010). Número de tamanho extremo (ver "Tamanho dos números" abaixo) invalida a despesa (RN-012, AMB-022). | sim |
 | `despesas[].tem_nota_fiscal` | verdadeiro/falso | Indica se há nota fiscal. | sim |
 | `despesas[].quantidade_diarias` | inteiro positivo | **Extensão nossa.** Número de diárias cobertas por uma despesa de hospedagem. Ausente significa 1 (RN-003). **Só é lido e validado em despesa de hospedagem:** nas demais categorias é ignorado, inclusive `null` e `2.0`. Em hospedagem, deve ser escrito como número inteiro, sem parte decimal nem expoente (`2` vale; `2.0` não). | não |
 | `despesas[].em_viagem` | verdadeiro/falso | **Extensão nossa.** Indica que a despesa ocorreu com o colaborador em viagem. Ausente significa falso (RN-006). Presente e que não seja verdadeiro/falso, ou `null`, invalida a despesa (RN-012). | não |
@@ -98,6 +98,14 @@ ignorado, qualquer que seja o seu valor (inclusive `null` e `2.0`). `colaborador
 influenciam nenhuma regra. Um objeto com a mesma chave repetida, em qualquer nível,
 invalida o arquivo inteiro (RN-012).
 
+**Tamanho dos números.** Um número bem formado, por maior que seja, nunca torna o arquivo
+ilegível: ele é conferido individualmente, tal como foi escrito, contra os limites de tamanho da
+RN-012 (AMB-022). Os limites são três: no máximo 1.000 dígitos no coeficiente; expoente escrito
+entre −1.000 e +1.000; no máximo 1.000 dígitos na parte inteira do valor. Um número que passa
+de qualquer um deles é "de tamanho extremo". Em `valor`, e em `quantidade_diarias` de despesa de
+hospedagem, ele invalida a despesa; em um campo que o sistema ignora, não tem efeito. Número
+**mal formado** (`1E`, `1.`, `.5`, `01`, `+1`) continua tornando o arquivo ilegível.
+
 ### 4.2 Saída
 
 **Saída:** definida por mim. Estrutura e significado de cada campo:
@@ -111,7 +119,7 @@ invalida o arquivo inteiro (RN-012).
 | `resultados[].id` | texto | Identificador da despesa, copiado da entrada. Se a entrada repetiu um `id`, ele aparece repetido; a posição na lista identifica a despesa. |
 | `resultados[].data` | data | Data da despesa. |
 | `resultados[].categoria` | texto | Categoria em minúsculas, como usada pelas regras. |
-| `resultados[].valor_original` | número ou nulo | Valor da despesa após arredondamento a duas casas (RN-011). Para estornos, o valor negativo. Nulo se o `valor` não pôde ser lido (RN-012). |
+| `resultados[].valor_original` | número ou nulo | Valor da despesa após arredondamento a duas casas (RN-011). Para estornos, o valor negativo. Nulo se o `valor` não pôde ser lido, inclusive quando é um número de tamanho extremo (RN-012, AMB-022). |
 | `resultados[].valor_aprovado` | número ≥ 0 | Quanto será reembolsado desta despesa. |
 | `resultados[].valor_recusado` | número ≥ 0 | Parte do valor positivo que não será reembolsada. Para estornos, 0.00. |
 | `resultados[].status` | texto | `aprovada_integral`, `aprovada_parcial` ou `recusada`. |
@@ -378,9 +386,9 @@ decimal exato.
 **Regra:** Uma despesa é inválida, e recusada com motivo `DADOS_INVALIDOS`, se:
 - faltar algum campo obrigatório (`id`, `data`, `categoria`, `valor`, `tem_nota_fiscal`), ou ele estar presente como `null`;
 - `data` não for uma data válida;
-- `valor` não for número (inclusive `null`) ou for zero depois de arredondado (RN-011);
+- `valor` não for número (inclusive `null`), for um número de tamanho extremo (ver abaixo) ou for zero depois de arredondado (RN-011);
 - `tem_nota_fiscal` ou `em_viagem` não forem verdadeiro/falso (inclusive `null`);
-- `quantidade_diarias` for informada em despesa de hospedagem e não for um inteiro positivo escrito como número inteiro, sem parte decimal nem expoente (inclusive `null`; `2.0` e `2e0` são inválidos);
+- `quantidade_diarias` for informada em despesa de hospedagem e não for um inteiro positivo escrito como número inteiro, sem parte decimal nem expoente (inclusive `null`; `2.0` e `2e0` são inválidos), ou for um número de tamanho extremo (ver abaixo);
 - `descricao` ou `fornecedor` forem informados e não forem texto (inclusive `null`);
 - o `id` já tiver aparecido em uma despesa anterior do arquivo: a primeira ocorrência do `id` não é afetada por esta condição; cada ocorrência seguinte é recusada, qualquer que seja o seu conteúdo e mesmo que seja idêntica à primeira, e a descrição do motivo cita a posição da primeira ocorrência. A condição depende só do `id`, não de a primeira ocorrência ser válida nos demais aspectos.
 
@@ -389,9 +397,24 @@ a **ausência** usa o padrão definido neste documento; um campo **presente** co
 ou com `null` invalida a despesa. `quantidade_diarias` só é conferida em despesa de hospedagem
 (RN-003).
 
-Quando o `valor` não pôde ser lido (ausente, `null` ou não numérico), `valor_original` sai
-nulo, `valor_aprovado` e `valor_recusado` saem 0.00 e a despesa não contribui com valor
-monetário para nenhum total (conta apenas em `recusadas`).
+**Número de tamanho extremo (D-003, AMB-022).** Os números da entrada são conferidos como foram
+escritos. Um número bem formado é de tamanho extremo se:
+- o coeficiente tiver **mais de 1.000 dígitos**: contam todos os dígitos escritos antes do
+  expoente, os da parte decimal e os zeros inclusive, sem o sinal e sem o ponto decimal;
+- o **expoente escrito** estiver fora do intervalo de −1.000 a +1.000;
+- a **parte inteira do valor**, depois de aplicado o expoente, tiver mais de 1.000 dígitos (zeros
+  à esquerda não contam; o valor zero nunca excede este limite).
+
+Cada limite vale por si; basta ultrapassar um. Os números de tamanho extremo são conferidos
+**antes de qualquer arredondamento ou cálculo**, e um deles em uma despesa não impede o
+cálculo das demais. O número exatamente nos limites (por exemplo, 1.000 dígitos, expoente
++1.000 ou −1.000, 1.000 dígitos inteiros) é aceito como número comum. Um número bem formado
+nunca invalida o arquivo por ser grande; só a sintaxe malformada o faz.
+
+Quando o `valor` não pôde ser lido (ausente, `null`, não numérico ou de tamanho extremo),
+`valor_original` sai nulo, `valor_aprovado` e `valor_recusado` saem 0.00 e a despesa não
+contribui com valor monetário para nenhum total (conta apenas em `recusadas`). Um `valor` de
+tamanho extremo, mesmo negativo, não é estorno e não entra em `total_estornos_ignorados`.
 
 Se a entrada como um todo for ilegível, tiver um objeto com chave repetida (em qualquer
 nível), não tiver `colaborador` como objeto, não tiver `colaborador.id` como texto (ausente,
@@ -400,7 +423,7 @@ sistema não produz resultado e informa o erro de forma legível. O `periodo` é
 é um objeto JSON e `competencia` é texto no formato `AAAA-MM` com mês de calendário válido (01 a 12),
 `inicio` e `fim` são datas válidas e `inicio` não é posterior a `fim` (`inicio` igual a `fim`
 vale). A lista `despesas` pode estar vazia.
-**Origem:** a política do RH não trata dados inválidos nem identificadores; AMB-018, AMB-020, AMB-021
+**Origem:** a política do RH não trata dados inválidos nem identificadores; AMB-018, AMB-020, AMB-021, AMB-022
 **Aceite:**
 - Despesa sem `valor`, com `valor` `null` ou com `valor` em texto (`"72.50"`): `recusada`, `DADOS_INVALIDOS`, `valor_original` nulo, `valor_aprovado` 0,00 e `valor_recusado` 0,00; os demais campos não lidos nulos; as outras despesas são calculadas normalmente.
 - Entrada com essa despesa e `d-006`: `total_aprovado` 54,90, `total_recusado` 0,00, `aprovadas_integralmente` 1 e `recusadas` 1 (a despesa de valor ilegível não contribui com valor monetário).
@@ -419,6 +442,11 @@ vale). A lista `despesas` pode estar vazia.
 - Objeto com chave repetida (por exemplo, dois `valor` na mesma despesa, mesmo com valores iguais, ou dois `id` em `colaborador`): sem resultado, erro explicado; o arquivo inteiro é rejeitado.
 - `competencia` ausente, `null`, número, `2026-7`, `2026-13`, `2026-00` ou `julho de 2026`: sem resultado, erro explicado. `inicio` ou `fim` que não seja data válida (por exemplo, `2026-02-30`): sem resultado, erro explicado. `inicio` igual a `fim`: entrada válida.
 - `valor` de 0,004 ou −0,004: arredonda para 0,00; despesa `recusada` por `DADOS_INVALIDOS` (ver RN-011).
+- `valor` `1E999999999`, `-1E999999999`, `1E-999999999` ou `1E-2147483648` (números bem formados, de expoente extremo): `recusada`, `DADOS_INVALIDOS`, `valor_original` nulo, `valor_aprovado` 0,00 e `valor_recusado` 0,00; fora dos totais monetários e de `total_estornos_ignorados`; as outras despesas são calculadas normalmente e o arquivo não é rejeitado.
+- Exatamente nos limites, o número é aceito como número comum: um `valor` inteiro de 1.000 dígitos; `1E999` (1.000 dígitos inteiros); `0.001E1000` (expoente +1000, valor de 998 dígitos inteiros); `1E-1000` (expoente −1000). Este último vale um número minúsculo, arredonda para 0,00 e a despesa é recusada por valor zero, com `valor_original` 0,00 (e não nulo).
+- Imediatamente além dos limites: um `valor` inteiro de 1.001 dígitos; `1E1000` (1.001 dígitos inteiros); `1E-1001`; `1E1001`; um coeficiente de 1.001 dígitos com expoente 0 (por exemplo, `0.` seguido de 1.000 dígitos): `DADOS_INVALIDOS` com `valor_original` nulo.
+- `quantidade_diarias` de tamanho extremo (por exemplo, `1E1001` ou um inteiro de 1.001 dígitos) em despesa de hospedagem: `DADOS_INVALIDOS`; na mesma despesa em alimentação, o campo é ignorado.
+- Número mal formado em qualquer campo (`1E`, `1.`, `.5`, `01`, `+1`): arquivo ilegível, sem resultado; é diferente de um número bem formado de tamanho extremo, que invalida só a despesa.
 
 ### RN-013 — Integridade do resultado
 
@@ -615,6 +643,14 @@ Tipos: **U** = unidade de aplicação, **F** = fronteira, **D** = dado ausente.
 **Justificativa:** uma regra só e verificável: apenas a ausência da chave autoriza o padrão; tratar um dado presente e errado como ausente pagaria a mais ou a menos sem aviso.
 **Regra afetada:** RN-003, RN-006, RN-012
 
+### AMB-022 — Número de tamanho extremo (D)
+
+**Texto original do RH:** (a política não trata o formato dos dados)
+**O que não está claro:** o que fazer com um número bem formado, mas absurdamente grande ou de expoente gigantesco (por exemplo, `1E999999999`), que não tem valor monetário plausível e cujo arredondamento ou cálculo pode falhar ou esgotar a memória do computador; e se isso derruba o arquivo ou só a despesa.
+**Decisão:** três limites de segurança, conferidos sobre o número como foi escrito e antes de qualquer arredondamento: no máximo 1.000 dígitos no coeficiente, expoente escrito entre −1.000 e +1.000, e no máximo 1.000 dígitos na parte inteira do valor. Passar de qualquer um deles torna o número "de tamanho extremo"; em `valor` (e em `quantidade_diarias` de hospedagem) a despesa é recusada com `DADOS_INVALIDOS` e `valor_original` nulo, como valor não lido; as demais despesas seguem. O arquivo só é rejeitado por número de sintaxe malformada.
+**Justificativa:** nenhuma despesa real chega perto desses tamanhos (um valor de 1.000 dígitos excede qualquer quantia existente); a despesa inválida segue o princípio de que um erro em um item não derruba os demais (AMB-018), e o `valor_original` nulo mantém a mesma leitura de "valor não lido" da AMB-020. Rejeitar o arquivo inteiro puniria as despesas válidas, e deixar o programa falhar sem regra tornaria o resultado imprevisível.
+**Regra afetada:** RN-012, RN-013, seção 4.1
+
 ---
 
 ## 7. Casos de borda
@@ -695,6 +731,12 @@ dos valores positivos da entrada, já arredondados, é 1861,84 = 585,43 + 1276,4
 | Lista `despesas` vazia | `despesas: []` | `resultados` vazia; contagens 0; totais 0,00 | RN-012, RN-013 |
 | Estrutura de `colaborador` e `periodo` inválida | `colaborador` ou `periodo` ausente, `null`, texto ou lista | Entrada rejeitada; sem resultado | RN-012 |
 | `colaborador.id` inválido | ausente, `null` ou número (`417`) | Entrada rejeitada; sem resultado | RN-012 |
+| `valor` de expoente extremo | `1E999999999`, `-1E999999999`, `1E-999999999` ou `1E-2147483648` | `recusada`, `DADOS_INVALIDOS`; `valor_original` nulo; aprovado e recusado 0,00; fora dos totais e de `total_estornos_ignorados`; arquivo aceito | RN-012 |
+| `valor` exatamente nos limites | inteiro de 1.000 dígitos; `1E999`; `0.001E1000`; `1E-1000` | Aceitos como números comuns. `1E-1000` arredonda para 0,00: `recusada`, `DADOS_INVALIDOS`, `valor_original` 0,00 | RN-012, RN-011 |
+| `valor` imediatamente além dos limites | inteiro de 1.001 dígitos; `1E1000`; `1E1001`; `1E-1001`; coeficiente de 1.001 dígitos | `recusada`, `DADOS_INVALIDOS`; `valor_original` nulo | RN-012 |
+| Despesa de tamanho extremo e despesa válida no mesmo arquivo | `valor` `1E999999999` seguido de d-006 | A primeira `DADOS_INVALIDOS`; d-006 calculada normalmente (54,90); `total_aprovado` 54,90; `recusadas` 1 | RN-012 |
+| `quantidade_diarias` de tamanho extremo | `1E1001` em hospedagem e em alimentação | Hospedagem: `DADOS_INVALIDOS`. Alimentação: ignorado | RN-003, RN-012 |
+| Número bem formado grande contra número mal formado | `valor` `1E999999999` contra `valor` `1E` (ou `01`, `1.`) | Primeiro: só a despesa é recusada. Segundo: entrada rejeitada; sem resultado | RN-012 |
 
 ## 8. Ordem de aplicação das regras
 
@@ -703,7 +745,7 @@ A ordem muda o resultado: por exemplo, se o limite fosse aplicado antes da nota 
 despesa, as regras se aplicam nesta ordem e **a primeira que impede o reembolso define
 o motivo**; as seguintes não são avaliadas para aquela despesa (AMB-019).
 
-1. **Validação de campos e valores (RN-012, RN-010, RN-011).** Primeiro, campos e tipos válidos (obrigatório ausente ou `null`, e opcional presente com tipo incorreto ou `null`, invalidam a despesa) e `id` ainda não usado; depois, valor arredondado a duas casas (valor zero é inválido; valor negativo é recusado como estorno).
+1. **Validação de campos e valores (RN-012, RN-010, RN-011).** Primeiro, campos e tipos válidos (obrigatório ausente ou `null`, e opcional presente com tipo incorreto ou `null`, invalidam a despesa) e `id` ainda não usado; depois, o `valor`: um número de tamanho extremo invalida a despesa antes de qualquer arredondamento; então valor arredondado a duas casas (valor zero é inválido; valor negativo é recusado como estorno).
 2. **Competência e categoria (RN-007, RN-009).** Primeiro a competência, depois a categoria; a categoria é normalizada por caixa.
 3. **Nota fiscal (RN-005).** Sobre o valor original arredondado.
 4. **Duplicatas (RN-008).** Entre as despesas que passaram nos passos 1 a 3, a primeira ocorrência na ordem do arquivo segue; as seguintes são recusadas. Assim, uma despesa recusada por falta de nota não impede que outra ocorrência comprovada seja avaliada.
@@ -734,6 +776,7 @@ O sistema está pronto quando:
 - [ ] Nenhuma regra altera seu comportamento por causa do texto de `descricao` ou `fornecedor`, exceto a comparação de duplicatas.
 - [ ] Despesas inválidas são recusadas sem impedir as demais; entrada ilegível, com chave repetida, com período inválido, com `colaborador` ou `periodo` que não seja objeto, com `colaborador.id` ausente, `null` ou que não seja texto, ou sem lista de despesas gera erro legível e nenhum resultado.
 - [ ] Despesa cujo `valor` não pôde ser lido sai com `valor_original` nulo e 0,00 em aprovado e recusado, e não contribui com valor monetário para os totais (RN-012).
+- [ ] Um número bem formado de tamanho extremo no `valor` (mais de 1.000 dígitos de coeficiente, expoente fora de −1.000 a +1.000, ou mais de 1.000 dígitos inteiros) recusa só a despesa, com `DADOS_INVALIDOS` e `valor_original` nulo, sem derrubar o arquivo nem as demais despesas; um número mal formado rejeita o arquivo (RN-012, AMB-022).
 - [ ] Campo opcional ausente usa o padrão; presente com tipo incorreto ou `null` invalida a despesa (RN-012).
 - [ ] `quantidade_diarias` só vale escrito como número inteiro: `2` vale e `2.0` invalida a despesa em hospedagem; em outras categorias o campo é ignorado, inclusive `null` e `2.0` (RN-003, RN-012).
 - [ ] Chave repetida em qualquer objeto rejeita o arquivo inteiro, sem resultado (RN-012).
@@ -758,9 +801,10 @@ O sistema está pronto quando:
 - **Inteiro escrito com parte decimal** (`2.0`) é recusado em `quantidade_diarias` de despesa de hospedagem, mesmo representando um inteiro; em outras categorias o campo é ignorado (RN-003).
 - **`colaborador.id` numérico** (por exemplo, `417`) é rejeitado, mesmo sendo um identificador plausível; o contrato exige texto (RN-012).
 - **Despesa de valor ilegível** sai com 0,00 em aprovado e recusado; só o `valor_original` nulo a distingue de uma despesa sem nada a recusar (RN-012).
+- **Os limites de 1.000 dígitos e de expoente ±1.000 são de segurança, não de negócio** (AMB-022): um número legítimo, mas maior que isso, seria recusado como inválido. Nenhuma despesa real se aproxima deles. Os limites são fixos; não há arquivo de configuração.
 
 ## 10. O que fica em aberto
 
 Nenhuma decisão de negócio permanece pendente: todas as ambiguidades têm decisão e
-justificativa na seção 6 (AMB-001 a AMB-021). O que resta são as limitações conhecidas
+justificativa na seção 6 (AMB-001 a AMB-022). O que resta são as limitações conhecidas
 da seção 9 e os itens declarados fora de escopo na seção 3.

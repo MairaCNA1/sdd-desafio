@@ -121,6 +121,11 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `double`); `0.1` mantém o valor exato.
   - **Verificar:** `mvn test -Dtest=LeitorDeEntradaTest`
   - **Commit:** `aac4437`
+  - **Ajuste posterior (D-003, 2026-12-05):** a frase do Objetivo "número grande demais para os
+    limites do Jackson vira entrada ilegível" foi substituída pela D-003 (spec 1.3, AMB-022): um
+    número bem formado grande classifica só a despesa. O ajuste do leitor (leitura por tokens,
+    DT-012) é feito e testado na **T-011**. Esta task continua `[x]` com o mesmo commit; nada
+    nela é reaberta.
 
 ## Fase 3 — Núcleo de regras
 
@@ -204,25 +209,45 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     nulo, aprovado e recusado 0,00, sem contribuir com valor para os totais (conta em
     `recusadas`). `valor` que vale zero depois de arredondado (usa T-004) → `DADOS_INVALIDOS`
     com `valor_original` 0,00. Despesa inválida com valor positivo legível: aprovado 0,00 e
-    recusado igual ao original.
-  - **Atende:** RN-012, RN-011, AMB-020, PD-1, confirmação 4 da D-002.
+    recusado igual ao original. **D-003 (AMB-022):** número bem formado de tamanho extremo no
+    `valor` (coeficiente > 1.000 dígitos, expoente fora de −1.000 a +1.000, parte inteira
+    > 1.000 dígitos) é valor não lido: `DADOS_INVALIDOS`, `valor_original` nulo, antes de qualquer
+    arredondamento. Para isso esta task **ajusta o leitor** (DT-012): leitura por tokens, número
+    classificado pelo texto como `Numero` ou `NumeroExtremo`; atualiza os testes da T-005/T-006
+    que afirmavam "número com mais de 1.000 caracteres é erro de arquivo".
+  - **Atende:** RN-012, RN-011, AMB-020, AMB-022, PD-1, confirmação 4 da D-002, D-003.
   - **Depende de:** T-004, T-009.
-  - **Concluída quando:** `Rn012ValidacaoDaEntradaTest` (parte valor) e `Rn011ArredondamentoTest`
-    (parte zero) passam: `valor` ausente, `null` e `"72.50"` → `valor_original` nulo, 0,00 e
-    0,00; essa despesa + `d-006` → `total_aprovado` 54,90, `total_recusado` 0,00,
-    `aprovadas_integralmente` 1, `recusadas` 1; valor 0,00, 0,004 e −0,004 → `DADOS_INVALIDOS`.
+  - **Concluída quando:** `Rn012ValidacaoDaEntradaTest` (parte valor), `Rn011ArredondamentoTest`
+    (parte zero) e `LeitorDeEntradaTest` (tamanho dos números) passam: `valor` ausente, `null`,
+    `"72.50"` e de tamanho extremo → despesa inválida com `valor_original` nulo, aprovado 0,00 e
+    recusado 0,00; valor 0,00, 0,004 e −0,004 → `DADOS_INVALIDOS` com `valor_original` 0,00;
+    despesa inválida com valor legível e positivo → aprovado 0,00 e recusado igual ao original;
+    leitor: `1E999999999`, `-1E999999999`, `1E-999999999` e `1E-2147483648` → `NumeroExtremo`;
+    nos limites (1.000 dígitos, `1E999`, `0.001E1000`, expoente ±1000) → `Numero`; além deles
+    (1.001 dígitos, `1E1000`, `1E1001`, `1E-1001`) → `NumeroExtremo`; `1E-1000` → `Numero` e valor
+    0,00 depois de arredondado; número mal formado (`1E`, `1.`, `.5`, `01`, `+1`) segue sendo
+    erro de arquivo; arquivo com uma despesa de tamanho extremo e outra válida: as duas são
+    classificadas e validadas, sem exceção; número de milhões de dígitos classificado em tempo
+    curto. **Movido para a T-022** (depende de limite, saldo e totais, ainda inexistentes): essa
+    despesa + `d-006` → `total_aprovado` 54,90, `total_recusado` 0,00, `aprovadas_integralmente` 1,
+    `recusadas` 1.
   - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest,Rn011ArredondamentoTest`
   - **Commit:** `<hash preenchido depois>`
 
 - [ ] **T-012** — Passo 1d: estorno
   - **Objetivo:** valor negativo depois de arredondado → `VALOR_NEGATIVO`, aprovado 0,00,
     recusado 0,00, somado em `total_estornos_ignorados`; não abate saldo nem outras despesas.
-  - **Atende:** RN-010, RN-011, AMB-013, AMB-014, PD-6.
+  - **Atende:** RN-010, RN-011, AMB-013, AMB-014, PD-6; D-003 (valor de tamanho extremo, mesmo
+    negativo, não é estorno).
   - **Depende de:** T-004, T-009.
-  - **Concluída quando:** `Rn010EstornosTest` passa: `d-009` → 0,00, 0,00, total de estornos
-    −45,00; −0,005 → `VALOR_NEGATIVO` com total −0,01; despesa de 50,00 de transporte no mesmo
-    dia do estorno recebe 50,00 (sem abatimento); despesa inválida com valor não positivo não
-    entra em `total_estornos_ignorados`.
+  - **Concluída quando:** `Rn010EstornosTest` passa, no nível da etapa (que devolve o motivo e o
+    valor do estorno para o total): `d-009` → `VALOR_NEGATIVO`, aprovado 0,00, recusado 0,00,
+    estorno de −45,00; −0,005 → `VALOR_NEGATIVO` com estorno de −0,01; −45,005 → −45,01;
+    despesa inválida com valor zero, valor não lido e `valor` de tamanho extremo negativo
+    (`-1E999999999`) não são estorno e não informam valor de estorno; a etapa não cria nem
+    consome saldo. **Movido para as tasks que o comprovam:** soma em `total_estornos_ignorados`
+    (−45,00 e −0,01) → T-022; despesa de 50,00 de transporte no mesmo dia do estorno recebe 50,00
+    → T-021 (que já a cita).
   - **Verificar:** `mvn test -Dtest=Rn010EstornosTest`
   - **Commit:** `<hash preenchido depois>`
 
@@ -363,7 +388,11 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     motivo; contagens somam o total; para despesa positiva `aprovado + recusado = original`;
     totais batem com a soma das linhas; duas execuções idênticas dão o mesmo resultado; com `id`
     repetido, cada ocorrência aparece uma vez na saída, em ordem, inclusive a segunda `d-008`
-    (`DADOS_INVALIDOS`, aprovado 0,00) depois da primeira (`FORA_DA_COMPETENCIA`).
+    (`DADOS_INVALIDOS`, aprovado 0,00) depois da primeira (`FORA_DA_COMPETENCIA`); despesa de
+    valor ilegível ou de tamanho extremo (T-011) + `d-006` → `total_aprovado` 54,90,
+    `total_recusado` 0,00, `aprovadas_integralmente` 1, `recusadas` 1; `total_estornos_ignorados`
+    soma os estornos (`d-009` → −45,00; −0,005 → −0,01) e não inclui valor zero, valor não lido
+    nem valor de tamanho extremo (T-011, T-012).
   - **Verificar:** `mvn test -Dtest=Rn013IntegridadeDoResultadoTest`
   - **Commit:** `<hash preenchido depois>`
 
@@ -541,6 +570,8 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | AMB-019 Um motivo por despesa | T-017, T-022 | `OrdemDasRegrasSecao8Test`, `Rn013...` | |
 | AMB-020 Valor ilegível | T-011 | `Rn012ValidacaoDaEntradaTest` | |
 | AMB-021 Campos opcionais | T-009 | `Rn012ValidacaoDaEntradaTest` | |
+| AMB-022 Número de tamanho extremo (D-003) | T-006 (ajuste), T-011, T-012, T-022 | `LeitorDeEntradaTest`, `Rn012ValidacaoDaEntradaTest`, `Rn010EstornosTest`, `Rn013...` | |
+| D-003 (limites de tamanho dos números) | T-011, T-012, T-022 | `LeitorDeEntradaTest`, `Rn012...`, `Rn010...`, `Rn013...` | |
 | D-001 (NF antes de duplicata; `id` repetido) | T-010, T-016, T-017 | `Rn008...`, `Rn012...`, `OrdemDasRegrasSecao8Test` | |
 | D-002 PD-1 (valor ilegível) | T-011 | `Rn012ValidacaoDaEntradaTest` | |
 | D-002 PD-2 (opcionais) | T-005, T-009 | `Rn012...`, `LeitorDeEntradaTest` | |
