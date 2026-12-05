@@ -12,12 +12,14 @@ import reembolso.entrada.Bruto;
  *       número de tamanho extremo): {@code valorOriginal} nulo, aprovado e recusado 0,00; a
  *       despesa não contribui com valor monetário para os totais (conta só em {@code recusadas}).
  *   <li>{@code valor} lido: {@code valorOriginal} é o valor arredondado (RN-011); aprovado 0,00;
- *       recusado é o próprio valor original quando positivo, e 0,00 quando zero ou negativo (não é
- *       estorno: só {@code VALOR_NEGATIVO} entra em {@code total_estornos_ignorados}).
+ *       recusado é o próprio valor original quando positivo, e 0,00 quando zero ou negativo. Numa
+ *       despesa recusada por dados inválidos esse valor não é estorno: só a despesa recusada com
+ *       {@code VALOR_NEGATIVO} entra em {@code total_estornos_ignorados}.
  * </ul>
  *
  * <p>Vale para o {@code valor} de uma despesa já recusada por dados inválidos, qualquer que seja o
- * campo inválido (por exemplo, {@code id} repetido). Nunca lança exceção: um {@code Numero} só
+ * campo inválido (por exemplo, {@code id} repetido), e também para o estorno (RN-010, T-012:
+ * original negativo, aprovado e recusado 0,00). Nunca lança exceção: um {@code Numero} só
  * chega aqui dentro dos limites de tamanho da D-003, garantidos pelo leitor.
  *
  * @param valorOriginal nulo quando o {@code valor} não pôde ser lido
