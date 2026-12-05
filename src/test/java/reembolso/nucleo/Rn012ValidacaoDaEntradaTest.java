@@ -2,8 +2,13 @@ package reembolso.nucleo;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static reembolso.nucleo.DespesaBrutaDeTeste.bool;
+import static reembolso.nucleo.DespesaBrutaDeTeste.numero;
+import static reembolso.nucleo.DespesaBrutaDeTeste.texto;
+import static reembolso.nucleo.DespesaBrutaDeTeste.umaDespesa;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -11,10 +16,13 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import reembolso.entrada.Bruto;
 import reembolso.entrada.DespesaBruta;
@@ -264,6 +272,248 @@ class Rn012ValidacaoDaEntradaTest {
                  "periodo":{"competencia":"2026-07","inicio":"2026-07-01","fim":"2026-07-31"},
                  "despesas":[]}"""));
         assertEquals("c-1", r.colaboradorId());
+    }
+
+    // ---- T-009: campos e tipos da despesa (passo 1a) -------------------------------------------
+
+    private static Despesa valida(ResultadoDaValidacao r) {
+        return assertInstanceOf(ResultadoDaValidacao.Valida.class, r).despesa();
+    }
+
+    private static Motivo invalida(ResultadoDaValidacao r) {
+        return assertInstanceOf(ResultadoDaValidacao.Invalida.class, r).motivo();
+    }
+
+    private static void rejeitaCampo(DespesaBruta d, String campo) {
+        Motivo m = invalida(ValidacaoDeCampos.validar(d));
+        assertEquals(Codigo.DADOS_INVALIDOS, m.codigo());
+        assertTrue(m.descricao().contains("'" + campo + "'"), m.descricao());
+        assertTrue(m.descricao().contains("posição " + d.posicao()), m.descricao());
+    }
+
+    @Test
+    @Tag("AMB-021")
+    @Tag("PD-2")
+    @DisplayName("RN-012: descricao, fornecedor e em_viagem ausentes usam o padrão e a despesa é válida")
+    void rn012_opcionais_ausentes_usam_o_padrao() {
+        Despesa d = valida(ValidacaoDeCampos.validar(umaDespesa().build()));
+        assertEquals("", d.descricao());
+        assertEquals("", d.fornecedor());
+        assertEquals(false, d.emViagem());
+        assertEquals(java.math.BigInteger.ONE, d.quantidadeDiarias());
+    }
+
+    @Test
+    @Tag("AMB-021")
+    @Tag("PD-2")
+    @DisplayName("RN-012: opcionais presentes e do tipo certo são lidos")
+    void rn012_opcionais_presentes_sao_lidos() {
+        Despesa d = valida(ValidacaoDeCampos.validar(umaDespesa().descricao(texto("Almoço"))
+                .fornecedor(texto("Bistro")).emViagem(bool(true)).build()));
+        assertEquals("Almoço", d.descricao());
+        assertEquals("Bistro", d.fornecedor());
+        assertEquals(true, d.emViagem());
+        assertEquals("", valida(ValidacaoDeCampos.validar(umaDespesa().descricao(texto("")).build())).descricao());
+    }
+
+    static Stream<Arguments> naoTexto() {
+        return Stream.of(
+                Arguments.of("null", Bruto.NULO),
+                Arguments.of("número", numero("123")),
+                Arguments.of("booleano", bool(true)),
+                Arguments.of("objeto ou lista", Bruto.OUTRO));
+    }
+
+    @ParameterizedTest(name = "descricao {0} → DADOS_INVALIDOS")
+    @DisplayName("RN-012: descricao presente e que não é texto (inclusive null) invalida a despesa")
+    @MethodSource("naoTexto")
+    @Tag("AMB-021")
+    @Tag("PD-2")
+    void rn012_descricao_invalida(String rotulo, Bruto valor) {
+        rejeitaCampo(umaDespesa().descricao(valor).build(), "descricao");
+    }
+
+    @ParameterizedTest(name = "fornecedor {0} → DADOS_INVALIDOS")
+    @DisplayName("RN-012: fornecedor presente e que não é texto (inclusive null) invalida a despesa")
+    @MethodSource("naoTexto")
+    @Tag("AMB-021")
+    @Tag("PD-2")
+    void rn012_fornecedor_invalido(String rotulo, Bruto valor) {
+        rejeitaCampo(umaDespesa().fornecedor(valor).build(), "fornecedor");
+    }
+
+    static Stream<Arguments> naoBooleano() {
+        return Stream.of(
+                Arguments.of("null", Bruto.NULO),
+                Arguments.of("\"true\" (texto)", texto("true")),
+                Arguments.of("número", numero("1")),
+                Arguments.of("objeto ou lista", Bruto.OUTRO));
+    }
+
+    @ParameterizedTest(name = "em_viagem {0} → DADOS_INVALIDOS")
+    @DisplayName("RN-012: em_viagem presente e que não é verdadeiro/falso (inclusive null e \"true\") invalida")
+    @MethodSource("naoBooleano")
+    @Tag("AMB-021")
+    @Tag("PD-2")
+    void rn012_em_viagem_invalido(String rotulo, Bruto valor) {
+        rejeitaCampo(umaDespesa().emViagem(valor).build(), "em_viagem");
+    }
+
+    @Test
+    @DisplayName("RN-012: item da lista que não é objeto vira despesa inválida, mantendo a posição")
+    void rn012_item_que_nao_e_objeto_e_invalido_na_posicao() {
+        for (int posicao : new int[] {1, 2, 5}) {
+            Motivo m = invalida(ValidacaoDeCampos.validar(DespesaBruta.semCampos(posicao)));
+            assertEquals(Codigo.DADOS_INVALIDOS, m.codigo());
+            assertTrue(m.descricao().contains("posição " + posicao), m.descricao());
+        }
+    }
+
+    @Test
+    @DisplayName("RN-012: item que é número, texto, null ou lista (lido do JSON) mantém sua posição")
+    void rn012_itens_nao_objeto_lidos_do_json() {
+        List<DespesaBruta> itens = doJson("""
+                {"colaborador":{"id":"c-1"},
+                 "periodo":{"competencia":"2026-07","inicio":"2026-07-01","fim":"2026-07-31"},
+                 "despesas":[5,"d-002",null,[1]]}""").despesas().orElseThrow();
+        assertEquals(4, itens.size());
+        for (DespesaBruta item : itens) {
+            Motivo m = invalida(ValidacaoDeCampos.validar(item));
+            assertTrue(m.descricao().contains("posição " + item.posicao()), m.descricao());
+        }
+        assertEquals(List.of(1, 2, 3, 4), itens.stream().map(DespesaBruta::posicao).toList());
+    }
+
+    static Stream<Arguments> obrigatoriosInvalidos() {
+        List<Arguments> casos = new java.util.ArrayList<>();
+        Bruto[] valoresRuins = {Bruto.AUSENTE, Bruto.NULO, Bruto.OUTRO};
+        for (String campo : new String[] {"id", "data", "categoria", "valor", "tem_nota_fiscal"}) {
+            for (Bruto ruim : valoresRuins) {
+                casos.add(Arguments.of(campo, ruim));
+            }
+        }
+        // tipos trocados, específicos de cada campo
+        casos.add(Arguments.of("id", numero("1")));
+        casos.add(Arguments.of("id", bool(true)));
+        casos.add(Arguments.of("data", numero("20260703")));
+        casos.add(Arguments.of("categoria", numero("1")));
+        casos.add(Arguments.of("categoria", bool(true)));
+        casos.add(Arguments.of("valor", texto("72.50")));
+        casos.add(Arguments.of("valor", bool(true)));
+        casos.add(Arguments.of("tem_nota_fiscal", texto("true")));
+        casos.add(Arguments.of("tem_nota_fiscal", numero("1")));
+        return casos.stream();
+    }
+
+    @ParameterizedTest(name = "{0} = {1} → DADOS_INVALIDOS")
+    @DisplayName("RN-012: obrigatório ausente, null ou de tipo errado invalida a despesa")
+    @MethodSource("obrigatoriosInvalidos")
+    void rn012_obrigatorio_invalido(String campo, Bruto valor) {
+        DespesaBrutaDeTeste d = umaDespesa();
+        switch (campo) {
+            case "id" -> d.id(valor);
+            case "data" -> d.data(valor);
+            case "categoria" -> d.categoria(valor);
+            case "valor" -> d.valor(valor);
+            case "tem_nota_fiscal" -> d.temNotaFiscal(valor);
+            default -> throw new IllegalArgumentException(campo);
+        }
+        rejeitaCampo(d.build(), campo);
+    }
+
+    @ParameterizedTest(name = "data \"{0}\" → DADOS_INVALIDOS")
+    @DisplayName("RN-012: data que não é uma data AAAA-MM-DD válida invalida a despesa")
+    @ValueSource(strings = {"2026-02-30", "2026-02-29", "2026-13-01", "2026-07-32", "03/07/2026",
+        "2026-7-3", "2026-07", "", "ontem", " 2026-07-03", "2026-07-03 "})
+    void rn012_data_invalida(String data) {
+        rejeitaCampo(umaDespesa().data(texto(data)).build(), "data");
+    }
+
+    @Test
+    @DisplayName("RN-012: data válida, inclusive 29/02 de ano bissexto e datas fora do período (a competência é do passo 2)")
+    void rn012_data_valida_nao_depende_do_periodo() {
+        assertEquals(java.time.LocalDate.of(2024, 2, 29),
+                valida(ValidacaoDeCampos.validar(umaDespesa().data(texto("2024-02-29")).build())).data());
+        assertEquals(java.time.LocalDate.of(2026, 4, 15),
+                valida(ValidacaoDeCampos.validar(umaDespesa().data(texto("2026-04-15")).build())).data());
+    }
+
+    @Test
+    @Tag("RN-009")
+    @DisplayName("RN-009 (normalização): a categoria é normalizada por caixa; categoria fora da política passa no passo 1a")
+    void rn012_categoria_normalizada_e_nao_filtrada_aqui() {
+        assertEquals("alimentacao", valida(ValidacaoDeCampos.validar(umaDespesa().categoria("ALIMENTACAO").build())).categoria());
+        assertEquals("transporte_urbano", valida(ValidacaoDeCampos.validar(umaDespesa().categoria("Transporte_Urbano").build())).categoria());
+        // a recusa da categoria desconhecida é do passo 2 (T-014), não deste
+        assertEquals("coworking", valida(ValidacaoDeCampos.validar(umaDespesa().categoria("coworking").build())).categoria());
+        assertEquals("alimentação", valida(ValidacaoDeCampos.validar(umaDespesa().categoria("alimentação").build())).categoria());
+    }
+
+    @Test
+    @DisplayName("Locale.ROOT: a normalização da categoria não depende do idioma do computador (I turco)")
+    void rn012_normalizacao_independe_do_locale() {
+        java.util.Locale original = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr-TR"));
+            assertEquals("alimentacao",
+                    valida(ValidacaoDeCampos.validar(umaDespesa().categoria("ALIMENTACAO").build())).categoria());
+            assertEquals("hospedagem",
+                    valida(ValidacaoDeCampos.validar(umaDespesa().categoria("HOSPEDAGEM").build())).categoria());
+        } finally {
+            java.util.Locale.setDefault(original);
+        }
+    }
+
+    @Test
+    @DisplayName("Passo 1a só confere campos e tipos: valor zero ou negativo é número válido aqui (decisões das T-011 e T-012)")
+    void rn012_passo_1a_nao_decide_valor_zero_nem_estorno() {
+        assertEquals(0, new BigDecimal("-45.00").compareTo(
+                valida(ValidacaoDeCampos.validar(umaDespesa().valor(numero("-45.00")).build())).valor()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(
+                valida(ValidacaoDeCampos.validar(umaDespesa().valor(numero("0")).build())).valor()));
+    }
+
+    @Test
+    @DisplayName("Despesa inválida não lança exceção, qualquer que seja o tipo de qualquer campo")
+    void rn012_despesa_invalida_nunca_lanca_excecao() {
+        Bruto[] amostras = {Bruto.AUSENTE, Bruto.NULO, texto(""), texto("x"), numero("0"), numero("-1.5"),
+            numero("2.0"), bool(true), bool(false), Bruto.OUTRO};
+        for (Bruto amostra : amostras) {
+            for (int campo = 0; campo < 9; campo++) {
+                DespesaBrutaDeTeste d = umaDespesa();
+                switch (campo) {
+                    case 0 -> d.id(amostra);
+                    case 1 -> d.data(amostra);
+                    case 2 -> d.categoria(amostra);
+                    case 3 -> d.descricao(amostra);
+                    case 4 -> d.fornecedor(amostra);
+                    case 5 -> d.valor(amostra);
+                    case 6 -> d.temNotaFiscal(amostra);
+                    case 7 -> d.emViagem(amostra);
+                    default -> d.quantidadeDiarias(amostra).categoria("hospedagem");
+                }
+                assertDoesNotThrow(() -> ValidacaoDeCampos.validar(d.build()));
+            }
+        }
+    }
+
+    @Test
+    @Tag("AMB-021")
+    @DisplayName("Exemplo oficial: as 14 despesas têm campos e tipos válidos, com os opcionais no padrão")
+    void rn012_as_14_despesas_do_exemplo_oficial_passam_no_passo_1a() {
+        EntradaBruta bruta = LeitorDeEntrada.ler(java.nio.file.Path.of("exemplos", "despesas-exemplo.json"));
+        List<DespesaBruta> brutas = bruta.despesas().orElseThrow();
+        assertEquals(14, brutas.size());
+        for (DespesaBruta b : brutas) {
+            Despesa d = valida(ValidacaoDeCampos.validar(b));
+            assertEquals(false, d.emViagem());
+            assertEquals(java.math.BigInteger.ONE, d.quantidadeDiarias());
+            assertEquals(b.posicao(), d.posicao());
+        }
+        Despesa d014 = valida(ValidacaoDeCampos.validar(brutas.get(13)));
+        assertEquals("d-014", d014.id());
+        assertEquals("alimentacao", d014.categoria());
+        assertEquals(java.time.LocalDate.of(2026, 7, 31), d014.data());
     }
 
     // ---- Ordem: arquivo antes do passo 1 ------------------------------------------------------

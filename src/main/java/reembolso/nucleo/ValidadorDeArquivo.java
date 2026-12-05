@@ -1,9 +1,7 @@
 package reembolso.nucleo;
 
-import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.regex.Pattern;
 import reembolso.entrada.Bruto;
 import reembolso.entrada.EntradaBruta;
 import reembolso.entrada.ErroDeEntrada;
@@ -21,9 +19,6 @@ import reembolso.entrada.ErroDeEntrada;
  * entre {@code competencia} e {@code inicio}/{@code fim} <b>não</b> é erro (gera aviso, T-008).
  */
 final class ValidadorDeArquivo {
-
-    private static final Pattern COMPETENCIA = Pattern.compile("\\d{4}-(0[1-9]|1[0-2])");
-    private static final Pattern DATA = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
 
     private ValidadorDeArquivo() {}
 
@@ -44,39 +39,29 @@ final class ValidadorDeArquivo {
         if (id instanceof Bruto.Texto texto) {
             return texto.valor();
         }
-        throw erro("colaborador.id é obrigatório e deve ser texto" + encontrado(id) + ".");
+        throw erro("colaborador.id é obrigatório e deve ser texto" + Formatos.encontrado(id) + ".");
     }
 
     private static YearMonth competencia(Bruto competencia) {
-        if (competencia instanceof Bruto.Texto texto && COMPETENCIA.matcher(texto.valor()).matches()) {
-            return YearMonth.parse(texto.valor());
+        if (competencia instanceof Bruto.Texto texto) {
+            var ano = Formatos.competencia(texto.valor());
+            if (ano.isPresent()) {
+                return ano.get();
+            }
         }
         throw erro("periodo.competencia é obrigatório e deve ser texto no formato AAAA-MM "
-                + "com mês de 01 a 12" + encontrado(competencia) + ".");
+                + "com mês de 01 a 12" + Formatos.encontrado(competencia) + ".");
     }
 
     private static LocalDate data(Bruto data, String campo) {
-        if (data instanceof Bruto.Texto texto && DATA.matcher(texto.valor()).matches()) {
-            try {
-                return LocalDate.parse(texto.valor());
-            } catch (DateTimeException e) {
-                // data de calendário inexistente, como 2026-02-30: cai na rejeição abaixo
+        if (data instanceof Bruto.Texto texto) {
+            var valida = Formatos.data(texto.valor());
+            if (valida.isPresent()) {
+                return valida.get();
             }
         }
         throw erro(campo + " é obrigatório e deve ser uma data válida no formato AAAA-MM-DD"
-                + encontrado(data) + ".");
-    }
-
-    /** Descreve o que foi encontrado, para a mensagem de erro ser útil. */
-    private static String encontrado(Bruto valor) {
-        return switch (valor) {
-            case Bruto.Ausente a -> " (ausente)";
-            case Bruto.Nulo n -> " (encontrado null)";
-            case Bruto.Texto t -> " (encontrado \"" + t.valor() + "\")";
-            case Bruto.Numero n -> " (encontrado número " + n.valor().toPlainString() + ")";
-            case Bruto.Booleano b -> " (encontrado " + b.valor() + ")";
-            case Bruto.Outro o -> " (encontrado objeto ou lista)";
-        };
+                + Formatos.encontrado(data) + ".");
     }
 
     private static ErroDeEntrada erro(String mensagem) {
