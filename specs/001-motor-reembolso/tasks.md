@@ -65,7 +65,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=PoliticaTest`
   - **Commit:** `957ff61`
 
-- [ ] **T-003** — Tipos do modelo (entrada bruta, saída e erro de entrada)
+- [x] **T-003** — Tipos do modelo (entrada bruta, saída e erro de entrada)
   - **Objetivo:** tipos imutáveis da seção 3 do plano: `Bruto` (Ausente, Nulo, Texto,
     Numero com `escritoComoInteiro`, Booleano, Outro), `EntradaBruta`, `DespesaBruta`, `Codigo`,
     `Motivo`, `Status`, `Aviso`, `Totais`, `ResultadoDespesa`, `ResultadoGeral` e `ErroDeEntrada`.
@@ -77,7 +77,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `valorOriginal`, `limiteAplicado` e `emViagem` e rejeita nulo em `valorAprovado` e
     `valorRecusado`; os tipos são imutáveis.
   - **Verificar:** `mvn test -Dtest=ModeloTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `1b6dcb8`
 
 - [ ] **T-004** — Arredondamento monetário (RN-011)
   - **Objetivo:** função única que converte um `BigDecimal` lido para escala 2, `HALF_UP`
