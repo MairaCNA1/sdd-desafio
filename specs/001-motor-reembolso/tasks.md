@@ -273,7 +273,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn009CategoriasTest`
   - **Commit:** `bc72d0f`
 
-- [ ] **T-015** — Passo 3: nota fiscal
+- [x] **T-015** — Passo 3: nota fiscal
   - **Objetivo:** exigir nota quando o valor original arredondado é estritamente maior que
     100,00; sem nota → `NOTA_FISCAL_AUSENTE`, recusa integral (nenhum valor parcial). Avaliada
     sobre o valor arredondado e antes de duplicata e de limite.
@@ -284,7 +284,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `d-010` com nota segue; 100,004 sem nota segue; 100,005 sem nota recusada; 110,00 sem nota
     em viagem recusada (limiar não muda).
   - **Verificar:** `mvn test -Dtest=Rn005NotaFiscalTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `10a181b`
 
 - [ ] **T-016** — Passo 4: duplicatas
   - **Objetivo:** chave data + categoria + fornecedor + descrição + valor (escala 2;
@@ -539,7 +539,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | RN-002 Transporte, saldo diário | T-021 | `Rn002TransporteSaldoDiarioTest` | |
 | RN-003 Hospedagem por diária | T-009 (validação), T-019 (limite) | `Rn003HospedagemPorDiariaTest` | |
 | RN-004 Reembolso parcial | T-019, T-020, T-021 | `Rn004ReembolsoParcialTest` | |
-| RN-005 Nota fiscal | T-015 | `Rn005NotaFiscalTest` | |
+| RN-005 Nota fiscal | T-015 | `Rn005NotaFiscalTest` | `10a181b` |
 | RN-006 Viagem | T-018, T-019, T-020, T-021 | `Rn006ViagemTest` | |
 | RN-007 Competência | T-008 (aviso), T-013 (data) | `Rn007CompetenciaTest` | |
 | RN-008 Duplicatas | T-016 | `Rn008DuplicatasTest` | |
@@ -556,7 +556,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | AMB-001, AMB-002 Saldo diário e ordem de consumo | T-020, T-021 | `Rn001...`, `Rn002...` | |
 | AMB-003 Reembolso parcial | T-019, T-020 | `Rn004ReembolsoParcialTest` | |
 | AMB-004 Diárias | T-009, T-019 | `Rn003HospedagemPorDiariaTest` | |
-| AMB-005, AMB-006 Fronteira e falta de nota | T-015 | `Rn005NotaFiscalTest` | |
+| AMB-005, AMB-006 Fronteira e falta de nota | T-015 | `Rn005NotaFiscalTest` | `10a181b` |
 | AMB-007, AMB-008, AMB-009 Viagem, ampliação, conflito | T-018, T-019 | `Rn006ViagemTest` | |
 | AMB-010 Data e fronteiras da competência | T-007, T-008, T-013 | `Rn007CompetenciaTest` | |
 | AMB-011 Duplicata | T-016 | `Rn008DuplicatasTest` | |
