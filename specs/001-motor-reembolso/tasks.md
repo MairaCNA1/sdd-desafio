@@ -55,7 +55,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test` · `mvn package` · `java -jar target/motor-reembolso.jar`
   - **Commit:** `303914b`
 
-- [ ] **T-002** — Objeto `Politica` (60 / 80 / 250, fator 1,50, limiar 100,00)
+- [x] **T-002** — Objeto `Politica` (60 / 80 / 250, fator 1,50, limiar 100,00)
   - **Objetivo:** objeto imutável com os parâmetros da seção 4 do plano e o cálculo do limite
     efetivo (base × fator de viagem; × diárias em hospedagem), injetável.
   - **Atende:** RN-001, RN-002, RN-003, RN-005, RN-006 (só os valores); DT-005.
@@ -63,7 +63,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Concluída quando:** `PoliticaTest` passa: 60,00; 80,00; 250,00; fator 1,50 resultando em
     90,00, 120,00 e 375,00; limiar 100,00 com comparação estritamente maior.
   - **Verificar:** `mvn test -Dtest=PoliticaTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `957ff61`
 
 - [ ] **T-003** — Tipos do modelo (entrada bruta, saída e erro de entrada)
   - **Objetivo:** tipos imutáveis da seção 3 do plano: `Bruto` (Ausente, Nulo, Texto,
