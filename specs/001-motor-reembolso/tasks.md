@@ -1,6 +1,6 @@
 # Tasks — Motor de Cálculo de Reembolso
 
-**Base:** `spec.md` 1.2 (Aprovada) · `plan.md` 1.2 · `DECISIONS.md` (D-001, D-002) · **Criado em:** 2026-12-04
+**Base:** `spec.md` 1.3 (Aprovada) · `plan.md` 1.3 · `DECISIONS.md` (D-001, D-002, D-003) · **Criado em:** 2026-12-04
 
 > Cada task é pequena o bastante para virar **um commit**. Se você não consegue
 > descrever o critério de aceite como "o teste X passa", a task está grande demais.
