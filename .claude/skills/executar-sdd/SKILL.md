@@ -15,7 +15,7 @@ execute task fora do bloco autorizado.
 
 ## Regras permanentes (valem em todos os passos)
 
-- A fonte da verdade é `specs/001-motor-reembolso/spec.md` (v1.3). O `plan.md` diz como; o
+- A fonte da verdade é `specs/001-motor-reembolso/spec.md` (v1.4). O `plan.md` diz como; o
   `tasks.md` diz em que ordem; o `DECISIONS.md` guarda o histórico. Leia o `CLAUDE.md`.
 - Stack fixa: Java 21, Maven, Jackson, JUnit 5, `BigDecimal` (escala 2, `HALF_UP`, `compareTo`).
   Sem Spring Boot, banco de dados, interface gráfica, injeção de dependências, biblioteca de log
@@ -55,7 +55,7 @@ esperado e fica de fora.
 2. **Verificar dependências.** Todas as tasks do campo "Depende de" devem estar `[x]` com hash
    de commit existente (`git log`). Se não, pare e informe.
 3. **Ler o necessário.** A task completa (objetivo, "Atende", "Concluída quando", "Verificar"),
-   as RN/AMB e decisões D-001/D-002/D-003 que ela cita na spec, as DT do plano que se aplicam, e o
+   as RN/AMB e decisões D-001 a D-004 que ela cita na spec, as DT do plano que se aplicam, e o
    código existente que ela reaproveita. Se a task exigir algo que não está coberto pela
    spec/plano/tasks, ou a spec for contraditória ou ambígua para o caso, **pare e pergunte**
    (veja "Quando parar").
