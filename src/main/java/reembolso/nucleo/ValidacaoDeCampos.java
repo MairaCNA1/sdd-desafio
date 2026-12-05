@@ -2,7 +2,6 @@ package reembolso.nucleo;
 
 import java.math.BigInteger;
 import java.time.LocalDate;
-import java.util.Locale;
 import reembolso.entrada.Bruto;
 import reembolso.entrada.DespesaBruta;
 
@@ -28,9 +27,6 @@ import reembolso.entrada.DespesaBruta;
  * mesmo).
  */
 final class ValidacaoDeCampos {
-
-    /** Categoria cuja despesa lê {@code quantidade_diarias} (RN-003). */
-    private static final String HOSPEDAGEM = "hospedagem";
 
     private ValidacaoDeCampos() {}
 
@@ -64,9 +60,10 @@ final class ValidacaoDeCampos {
             }
         }
 
-        String categoria = categoriaTexto.valor().toLowerCase(Locale.ROOT);
+        String categoria = Categoria.normalizar(categoriaTexto.valor());
         BigInteger quantidadeDiarias = BigInteger.ONE;
-        if (HOSPEDAGEM.equals(categoria)) {
+        // Só a hospedagem lê quantidade_diarias (RN-003).
+        if (Categoria.HOSPEDAGEM.nome().equals(categoria)) {
             switch (b.quantidadeDiarias()) {
                 case Bruto.Ausente a -> { /* ausente vale 1 diária */ }
                 case Bruto.Numero n when n.escritoComoInteiro() && n.valor().signum() > 0 ->
