@@ -8,6 +8,7 @@ import static reembolso.nucleo.DespesaBrutaDeTeste.numero;
 import static reembolso.nucleo.DespesaBrutaDeTeste.texto;
 import static reembolso.nucleo.DespesaBrutaDeTeste.umaDespesa;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.util.stream.Stream;
@@ -24,11 +25,12 @@ import reembolso.entrada.DespesaBruta;
 import reembolso.entrada.LeitorDeEntrada;
 
 /**
- * T-009: parte "validação" da RN-003 — {@code quantidade_diarias} só é lida e validada em
- * hospedagem. A parte "limite por diária" vem na T-019.
+ * RN-003. Parte "validação" (T-009): {@code quantidade_diarias} só é lida e validada em
+ * hospedagem. Parte "limite por diária" (T-019): limite de 250,00 por diária, 375,00 em viagem.
  */
 @Tag("RN-003")
 @Tag("AMB-004")
+@Tag("AMB-017")
 class Rn003HospedagemPorDiariaTest {
 
     private static ResultadoDaValidacao validaHospedagem(Bruto quantidade) {
@@ -193,5 +195,96 @@ class Rn003HospedagemPorDiariaTest {
                 .categoria("ALIMENTACAO").valor(numero("61.00")).quantidadeDiarias(numero("5")).build()));
         assertEquals("alimentacao", d.categoria());
         assertEquals(BigInteger.ONE, d.quantidadeDiarias());
+    }
+
+    // ---- T-019: limite por diária ------------------------------------------------------------
+
+    private static final Politica POLITICA = Politica.v3();
+
+    private static Decisao decidir(DespesaBrutaDeTeste bruta) {
+        return ReembolsoDeHospedagem.aplicar(ElegivelDeTeste.de(bruta), POLITICA);
+    }
+
+    private static DespesaBrutaDeTeste d010(String valor) {
+        return umaDespesa().id(texto("d-010")).data(texto("2026-07-14")).categoria("hospedagem")
+                .descricao(texto("Hotel Rio - 2 diarias")).valor(numero(valor)).temNotaFiscal(bool(true));
+    }
+
+    private static void assertAprovadoRecusadoLimite(String aprovado, String recusado, String limite, Decisao d) {
+        assertEquals(new BigDecimal(aprovado), d.valorAprovado(), "aprovado " + d.valorAprovado());
+        assertEquals(new BigDecimal(recusado), d.valorRecusado(), "recusado " + d.valorRecusado());
+        assertEquals(new BigDecimal(limite), d.limiteAplicado(), "limite " + d.limiteAplicado());
+    }
+
+    @Test
+    @DisplayName("RN-003: d-010 (480,00) sem quantidade_diarias → 250,00 aprovado e 230,00 recusado, apesar de 2 diarias na descrição")
+    void rn003_limite_d010_sem_campo() {
+        Decisao d = decidir(d010("480.00"));
+        assertAprovadoRecusadoLimite("250.00", "230.00", "250.00", d);
+        assertEquals(Codigo.LIMITE_EXCEDIDO, d.motivo().orElseThrow().codigo());
+    }
+
+    @Test
+    @DisplayName("RN-003: d-010 com quantidade_diarias = 2 → 480,00 integral, limite 500,00")
+    void rn003_limite_d010_duas_diarias() {
+        Decisao d = decidir(d010("480.00").quantidadeDiarias(numero("2")));
+        assertAprovadoRecusadoLimite("480.00", "0.00", "500.00", d);
+        assertEquals(Status.APROVADA_INTEGRAL, d.status());
+        assertTrue(d.motivo().isEmpty());
+    }
+
+    @Test
+    @DisplayName("RN-003: 800,00 com 3 diárias e nota → 750,00 aprovado e 50,00 recusado")
+    void rn003_limite_tres_diarias() {
+        Decisao d = decidir(d010("800.00").quantidadeDiarias(numero("3")));
+        assertAprovadoRecusadoLimite("750.00", "50.00", "750.00", d);
+        assertEquals(Status.APROVADA_PARCIAL, d.status());
+    }
+
+    @Test
+    @DisplayName("RN-003/RN-006: hospedagem em viagem com uma diária → teto 375,00; d-010 recebe 375,00 e recusa 105,00")
+    void rn003_limite_viagem_uma_diaria() {
+        Decisao d = decidir(d010("480.00").emViagem(bool(true)));
+        assertAprovadoRecusadoLimite("375.00", "105.00", "375.00", d);
+    }
+
+    @Test
+    @DisplayName("RN-003/RN-006: hospedagem em viagem com duas diárias → teto 750,00; d-010 (480,00) integral")
+    void rn003_limite_viagem_duas_diarias() {
+        Decisao d = decidir(d010("480.00").emViagem(bool(true)).quantidadeDiarias(numero("2")));
+        assertAprovadoRecusadoLimite("480.00", "0.00", "750.00", d);
+        assertEquals(Status.APROVADA_INTEGRAL, d.status());
+    }
+
+    @ParameterizedTest(name = "{0} diária(s), viagem={1} → limite {2}")
+    @DisplayName("RN-003: o limite é 250,00 (375,00 em viagem) vezes a quantidade de diárias, sem teto de quantidade")
+    @CsvSource({
+        "1,false,250.00", "2,false,500.00", "3,false,750.00", "10,false,2500.00",
+        "1,true,375.00", "2,true,750.00", "3,true,1125.00",
+        "1000000000000000000000,false,250000000000000000000000.00"})
+    void rn003_limite_por_quantidade(String quantidade, boolean viagem, String limite) {
+        Despesa d = ElegivelDeTeste.de(d010("1.00").quantidadeDiarias(numero(quantidade)).emViagem(bool(viagem)));
+        assertEquals(new BigDecimal(limite), LimiteDaDespesa.de(d, POLITICA));
+    }
+
+    @Test
+    @DisplayName("RN-003: em_viagem ausente vale falso: o limite de hospedagem é o normal")
+    void rn003_limite_viagem_ausente_e_falso() {
+        assertEquals(new BigDecimal("250.00"), LimiteDaDespesa.de(ElegivelDeTeste.de(d010("1.00")), POLITICA));
+    }
+
+    @Test
+    @DisplayName("RN-003: quantidade_diarias = 5 em alimentação é ignorada: vale o limite diário de 60,00")
+    void rn003_limite_quantidade_ignorada_fora_de_hospedagem() {
+        Despesa d = ElegivelDeTeste.de(umaDespesa().id(texto("d-014")).categoria("alimentacao")
+                .valor(numero("61.00")).quantidadeDiarias(numero("5")));
+        assertEquals(new BigDecimal("60.00"), LimiteDaDespesa.de(d, POLITICA));
+    }
+
+    @Test
+    @DisplayName("RN-003: a descrição nunca define a quantidade: 3 noites sem o campo continua uma diária")
+    void rn003_limite_descricao_nao_define_quantidade() {
+        Decisao d = decidir(d010("700.00").descricao(texto("3 noites no hotel")));
+        assertAprovadoRecusadoLimite("250.00", "450.00", "250.00", d);
     }
 }

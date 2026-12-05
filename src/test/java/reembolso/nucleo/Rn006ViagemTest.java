@@ -1,14 +1,17 @@
 package reembolso.nucleo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static reembolso.nucleo.DespesaBrutaDeTeste.bool;
 import static reembolso.nucleo.DespesaBrutaDeTeste.numero;
 import static reembolso.nucleo.DespesaBrutaDeTeste.texto;
 import static reembolso.nucleo.DespesaBrutaDeTeste.umaDespesa;
 
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -299,5 +302,94 @@ class Rn006ViagemTest {
         assertViagemInconsistente(r.get(0));
         assertViagemInconsistente(r.get(1));
         assertEquals(Bruto.AUSENTE, brutas.get(1).emViagem());
+    }
+
+    // ---- T-019: limite normal ou ampliado ----------------------------------------------------
+
+    private static final Politica POLITICA = Politica.v3();
+
+    private static BigDecimal limite(DespesaBrutaDeTeste bruta) {
+        return LimiteDaDespesa.de(ElegivelDeTeste.de(bruta), POLITICA);
+    }
+
+    private static DespesaBrutaDeTeste umaDa(String categoria, String valor) {
+        return umaDespesa().id(texto("x")).data(texto("2026-07-10")).categoria(categoria)
+                .valor(numero(valor)).temNotaFiscal(bool(true));
+    }
+
+    @Test
+    @DisplayName("RN-006: sem o campo, nenhuma despesa recebe limite ampliado: 60,00, 80,00 e 250,00")
+    void rn006_limite_sem_o_campo() {
+        assertEquals(new BigDecimal("60.00"), limite(umaDa("alimentacao", "61.00")));
+        assertEquals(new BigDecimal("80.00"), limite(umaDa("transporte_urbano", "90.00")));
+        assertEquals(new BigDecimal("250.00"), limite(umaDa("hospedagem", "90.00")));
+    }
+
+    @Test
+    @Tag("AMB-008")
+    @DisplayName("RN-006: em viagem os tetos são ampliados em 50%: 90,00, 120,00 e 375,00")
+    void rn006_limite_em_viagem() {
+        assertEquals(new BigDecimal("90.00"), limite(viagem(umaDa("alimentacao", "61.00"), true)));
+        assertEquals(new BigDecimal("120.00"), limite(viagem(umaDa("transporte_urbano", "90.00"), true)));
+        assertEquals(new BigDecimal("375.00"), limite(viagem(umaDa("hospedagem", "90.00"), true)));
+    }
+
+    @Test
+    @DisplayName("RN-006: em_viagem falso explícito dá o mesmo limite que ausente")
+    void rn006_limite_falso_igual_a_ausente() {
+        assertEquals(limite(umaDa("alimentacao", "61.00")), limite(viagem(umaDa("alimentacao", "61.00"), false)));
+        assertEquals(limite(umaDa("transporte_urbano", "61.00")),
+                limite(viagem(umaDa("transporte_urbano", "61.00"), false)));
+    }
+
+    @Test
+    @DisplayName("RN-006: d-014 (ALIMENTACAO, 61,00) em viagem tem limite 90,00 (cabe inteira); sem viagem, 60,00")
+    void rn006_limite_d014() {
+        DespesaBrutaDeTeste d014 = umaDespesa().id(texto("d-014")).data(texto("2026-07-31"))
+                .categoria("ALIMENTACAO").valor(numero("61.00")).temNotaFiscal(bool(true));
+        assertEquals(new BigDecimal("60.00"), limite(d014));
+        assertEquals(new BigDecimal("90.00"), limite(viagem(d014, true)));
+    }
+
+    @Test
+    @Tag("AMB-008")
+    @DisplayName("RN-006: d-003 (100,00) em viagem tem limite de transporte 120,00 e a nota continua dispensada em 100,00 e exigida em 100,01")
+    void rn006_limite_d003_em_viagem() {
+        DespesaBrutaDeTeste d003 = umaDespesa().id(texto("d-003")).data(texto("2026-07-06"))
+                .categoria("transporte_urbano").valor(numero("100.00")).temNotaFiscal(bool(false));
+        Despesa d = ElegivelDeTeste.de(viagem(d003, true));
+        assertTrue(d.emViagem());
+        assertEquals(new BigDecimal("120.00"), LimiteDaDespesa.de(d, POLITICA));
+        assertFalse(POLITICA.exigeNotaFiscal(d.valor()));
+        // O limiar de nota não é ampliado pela viagem (AMB-008): 100,01 em viagem e sem nota é recusada.
+        List<AvaliacaoDaDespesa> r = new PassagemA(ElegivelDeTeste.JULHO, POLITICA).avaliar(List.of(
+                viagem(d003, true).valor(numero("100.01")).build()));
+        assertEquals(Codigo.NOTA_FISCAL_AUSENTE, recusa(r.get(0)).codigo());
+    }
+
+    @Test
+    @DisplayName("RN-006/AMB-007: d-011 (café do hotel) sem o campo tem limite normal, apesar de hotel e da hospedagem d-010 no dia anterior")
+    void rn006_limite_d011_nao_infere_viagem() {
+        DespesaBrutaDeTeste d011 = umaDespesa().id(texto("d-011")).data(texto("2026-07-15")).categoria("alimentacao")
+                .descricao(texto("Cafe do hotel")).fornecedor(texto("Hotel Rio")).valor(numero("33.333"))
+                .temNotaFiscal(bool(true));
+        assertEquals(new BigDecimal("60.00"), limite(d011));
+    }
+
+    @Test
+    @DisplayName("RN-006: o limite sai em escala 2 e a viagem não muda o valor da despesa")
+    void rn006_limite_em_escala_2() {
+        Despesa d = ElegivelDeTeste.de(viagem(umaDa("alimentacao", "61.00"), true));
+        assertEquals(2, LimiteDaDespesa.de(d, POLITICA).scale());
+        assertEquals(new BigDecimal("61.00"), d.valor());
+    }
+
+    @Test
+    @DisplayName("RN-006: categoria fora da política não chega ao limite: é erro de programação")
+    void rn006_limite_categoria_fora_da_politica() {
+        Despesa d = ElegivelDeTeste.de(umaDa("alimentacao", "10.00"));
+        Despesa coworking = new Despesa(d.posicao(), d.id(), d.data(), "coworking", d.valor(), true, false,
+                d.quantidadeDiarias(), "", "");
+        assertThrows(IllegalArgumentException.class, () -> LimiteDaDespesa.de(coworking, POLITICA));
     }
 }
