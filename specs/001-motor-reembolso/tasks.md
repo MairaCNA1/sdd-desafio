@@ -366,7 +366,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn001AlimentacaoSaldoDiarioTest,Rn004ReembolsoParcialTest,Rn006ViagemTest`
   - **Commit:** `c04bf7e`
 
-- [ ] **T-021** — Saldo diário de transporte urbano
+- [x] **T-021** — Saldo diário de transporte urbano
   - **Objetivo:** aplicar o saldo de 80,00 por data a transporte, independente do de alimentação.
   - **Atende:** RN-002, RN-004, RN-006 (120,00 em viagem), AMB-001, AMB-002.
   - **Depende de:** T-020.
@@ -376,7 +376,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     spec; estorno do mesmo dia não abate (conferido junto com T-012); despesa de transporte
     recusada por `id` repetido não consome saldo.
   - **Verificar:** `mvn test -Dtest=Rn002TransporteSaldoDiarioTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `6d91dfc`
 
 - [ ] **T-022** — Passo 7: registro, status, motivo e totais
   - **Objetivo:** montar um `ResultadoDespesa` por despesa, na posição original; `status`
@@ -537,11 +537,11 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | Regra da spec | Task(s) | Teste (classe) | Commit |
 |---|---|---|---|
 | RN-001 Alimentação, saldo diário | T-020 | `Rn001AlimentacaoSaldoDiarioTest` | `c04bf7e` |
-| RN-002 Transporte, saldo diário | T-021 | `Rn002TransporteSaldoDiarioTest` | |
+| RN-002 Transporte, saldo diário | T-021 | `Rn002TransporteSaldoDiarioTest` | `6d91dfc` |
 | RN-003 Hospedagem por diária | T-009 (validação), T-019 (limite) | `Rn003HospedagemPorDiariaTest` | `b1a2560`, `59d434a` |
-| RN-004 Reembolso parcial | T-019, T-020, T-021 | `Rn004ReembolsoParcialTest` | |
+| RN-004 Reembolso parcial | T-019, T-020, T-021 | `Rn004ReembolsoParcialTest` | `59d434a`, `c04bf7e`, `6d91dfc` |
 | RN-005 Nota fiscal | T-015 | `Rn005NotaFiscalTest` | `10a181b` |
-| RN-006 Viagem | T-018, T-019, T-020, T-021 | `Rn006ViagemTest` | |
+| RN-006 Viagem | T-018, T-019, T-020, T-021 | `Rn006ViagemTest` | `6185206`, `59d434a`, `c04bf7e`, `6d91dfc` |
 | RN-007 Competência | T-008 (aviso), T-013 (data) | `Rn007CompetenciaTest` | `7b2e22b`, `2a6dbf6` |
 | RN-008 Duplicatas | T-016 | `Rn008DuplicatasTest` | `57e21d8` |
 | RN-009 Categorias | T-014 | `Rn009CategoriasTest` | `bc72d0f` |
@@ -554,8 +554,8 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 
 | Item | Task(s) | Teste (classe) | Commit |
 |---|---|---|---|
-| AMB-001, AMB-002 Saldo diário e ordem de consumo | T-020, T-021 | `Rn001...`, `Rn002...` | |
-| AMB-003 Reembolso parcial | T-019, T-020 | `Rn004ReembolsoParcialTest` | |
+| AMB-001, AMB-002 Saldo diário e ordem de consumo | T-020, T-021 | `Rn001...`, `Rn002...` | `c04bf7e`, `6d91dfc` |
+| AMB-003 Reembolso parcial | T-019, T-020 | `Rn004ReembolsoParcialTest` | `59d434a`, `c04bf7e` |
 | AMB-004 Diárias | T-009, T-019 | `Rn003HospedagemPorDiariaTest` | `b1a2560`, `59d434a` |
 | AMB-005, AMB-006 Fronteira e falta de nota | T-015 | `Rn005NotaFiscalTest` | `10a181b` |
 | AMB-007, AMB-008, AMB-009 Viagem, ampliação, conflito | T-018, T-019 | `Rn006ViagemTest` | `6185206`, `59d434a` |
