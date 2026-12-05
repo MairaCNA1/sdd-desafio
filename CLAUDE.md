@@ -52,10 +52,10 @@ invente como se funcionassem até a task de build criá-lo. Depois disso, remova
 
 ## Fonte da verdade e rastreabilidade
 
-- A `spec.md` **versão 1.3** (Aprovada) é a fonte da verdade das regras de negócio
+- A `spec.md` **versão 1.4** (Aprovada) é a fonte da verdade das regras de negócio
   (RN-001 a RN-013, AMB-001 a AMB-022). O `plan.md` diz como; ele não cria regra.
 - Não altere nenhuma regra de negócio sem decisão documentada: primeiro a spec, depois um
-  registro no `DECISIONS.md`, depois tasks e código. Decisões vigentes: D-001, D-002 e D-003.
+  registro no `DECISIONS.md`, depois tasks e código. Decisões vigentes: D-001, D-002, D-003 e D-004.
 - Mantenha a cadeia **RN → task → commit → teste**: cada task cita as RN/AMB que atende; cada
   commit cita a task (`feat(T-003): ...`, `test(T-003): ...`); cada teste leva
   `@Tag("RN-0NN")` (e `@Tag("AMB-0NN")` quando cobre ambiguidade) e nome que começa pelo ID da
@@ -83,5 +83,5 @@ invente como se funcionassem até a task de build criá-lo. Depois disso, remova
 - O que a seção 3 da `spec.md` declara fora de escopo.
 - Spring Boot, banco de dados, interface gráfica, framework de injeção de dependências,
   biblioteca de log, arquivo de configuração da política.
-- Qualquer regra, campo ou funcionalidade que não esteja na spec 1.3: se parecer necessária,
+- Qualquer regra, campo ou funcionalidade que não esteja na spec 1.4: se parecer necessária,
   pare e me avise (é bug de spec).
