@@ -109,7 +109,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=LeitorDeEntradaTest`
   - **Commit:** `d2a3012`
 
-- [ ] **T-006** — Leitor: chave repetida e números sem perda
+- [x] **T-006** — Leitor: chave repetida e números sem perda
   - **Objetivo:** ligar a detecção estrita de chave repetida (em qualquer objeto) e garantir
     que números decimais nunca passem por `double`; número grande demais para os limites do
     Jackson vira entrada ilegível.
@@ -120,7 +120,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `33.335` e `100.005` lidos do JSON e arredondados dão 33,34 e 100,01 (prova de que não houve
     `double`); `0.1` mantém o valor exato.
   - **Verificar:** `mvn test -Dtest=LeitorDeEntradaTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `aac4437`
 
 ## Fase 3 — Núcleo de regras
 
