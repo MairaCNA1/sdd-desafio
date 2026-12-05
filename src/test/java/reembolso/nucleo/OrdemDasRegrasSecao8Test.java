@@ -29,8 +29,10 @@ import reembolso.entrada.LeitorDeEntrada;
 
 /**
  * T-017: ordem das regras da seção 8 na passagem A (passos 1 a 4). A ordem das etapas vive em
- * {@link PassagemA}; aqui se confere o efeito dela sobre o motivo de cada despesa. As partes das
- * passagens B e C entram no mesmo teste nas tasks T-018 a T-023.
+ * {@link PassagemA}; aqui se confere o efeito dela sobre o motivo de cada despesa. T-023: a seção
+ * "ordem de ponta a ponta" confere, pelo {@link Processador} com as três passagens ligadas, que a
+ * nota vem antes do limite, que recusadas não consomem saldo, que a viagem é verificada no grupo
+ * antes do saldo, que o primeiro impedimento define o motivo e que o id repetido vem antes de tudo.
  */
 @Tag("RN-012")
 @Tag("AMB-015")
@@ -252,6 +254,161 @@ class OrdemDasRegrasSecao8Test {
                 + "\"valor\":20.00,\"tem_nota_fiscal\":true},{\"id\":\"d-1\"}]}";
         EntradaBruta bruta = LeitorDeEntrada.ler(json.getBytes(StandardCharsets.UTF_8));
         assertThrows(ErroDeEntrada.class, () -> new Processador(Politica.v3()).processar(bruta));
+    }
+
+    @Test
+    @DisplayName("RN-012: reforço da T-023: a mesma lista de despesas, com período válido, é processada; com período inválido o erro de arquivo é lançado e não há resultado")
+    void arquivo_antes_do_passo_1_com_o_processador_ligado() {
+        String despesas = "\"despesas\":[{\"id\":\"d-1\",\"data\":\"2026-07-07\",\"categoria\":\"alimentacao\","
+                + "\"valor\":20.00,\"tem_nota_fiscal\":true},{\"id\":\"d-1\"}]}";
+        String valido = "{\"colaborador\":{\"id\":\"c-1\"},\"periodo\":{\"competencia\":\"2026-07\","
+                + "\"inicio\":\"2026-07-01\",\"fim\":\"2026-07-31\"}," + despesas;
+        String invalido = "{\"colaborador\":{\"id\":\"c-1\"},\"periodo\":{\"competencia\":\"2026-07\","
+                + "\"inicio\":\"2026-07-31\",\"fim\":\"2026-07-01\"}," + despesas;
+        Processador processador = new Processador(Politica.v3());
+        ResultadoGeral r = processador.processar(LeitorDeEntrada.ler(valido.getBytes(StandardCharsets.UTF_8)));
+        assertEquals(2, r.resultados().size());
+        assertEquals(Codigo.DADOS_INVALIDOS, r.resultados().get(1).motivos().get(0).codigo());
+        EntradaBruta bruta = LeitorDeEntrada.ler(invalido.getBytes(StandardCharsets.UTF_8));
+        assertThrows(ErroDeEntrada.class, () -> processador.processar(bruta));
+    }
+
+    // ---- ordem de ponta a ponta, com as três passagens (T-023) ---------------------------------
+
+    private static final String CABECALHO = "{\"colaborador\":{\"id\":\"c-1\"},\"periodo\":{\"competencia\":\"2026-07\","
+            + "\"inicio\":\"2026-07-01\",\"fim\":\"2026-07-31\"},\"despesas\":[";
+
+    private static String d(String id, String data, String categoria, String valor, boolean nota, boolean viagem) {
+        return "{\"id\":\"" + id + "\",\"data\":\"" + data + "\",\"categoria\":\"" + categoria + "\",\"valor\":" + valor
+                + ",\"tem_nota_fiscal\":" + nota + ",\"em_viagem\":" + viagem + "}";
+    }
+
+    private static List<ResultadoDespesa> processar(String... despesas) {
+        String json = CABECALHO + String.join(",", despesas) + "]}";
+        return new Processador(Politica.v3())
+                .processar(LeitorDeEntrada.ler(json.getBytes(StandardCharsets.UTF_8))).resultados();
+    }
+
+    private static Codigo motivo(ResultadoDespesa r) {
+        assertEquals(1, r.motivos().size(), r.id());
+        return r.motivos().get(0).codigo();
+    }
+
+    private static BigDecimal v(String valor) {
+        return new BigDecimal(valor);
+    }
+
+    @Test
+    @Tag("RN-005")
+    @Tag("RN-004")
+    @DisplayName("RN-005/AMB-015: nota antes de limite: transporte de 100,01 sem nota é NOTA_FISCAL_AUSENTE com 0,00, não 80,00; hospedagem de 690,00 sem nota idem")
+    void ordem_nota_antes_de_limite() {
+        List<ResultadoDespesa> r = processar(
+                d("d-004", "2026-07-06", "transporte_urbano", "100.01", false, false),
+                d("d-013", "2026-07-22", "hospedagem", "690.00", false, false));
+        for (ResultadoDespesa x : r) {
+            assertEquals(Codigo.NOTA_FISCAL_AUSENTE, motivo(x), x.id());
+            assertEquals(v("0.00"), x.valorAprovado(), x.id());
+            assertEquals(Status.RECUSADA, x.status(), x.id());
+        }
+        assertEquals(v("100.01"), r.get(0).valorRecusado());
+    }
+
+    @Test
+    @Tag("RN-005")
+    @Tag("RN-008")
+    @Tag("RN-001")
+    @DisplayName("RN-001/AMB-015: despesas recusadas (sem nota, duplicata, categoria) não consomem o saldo do dia: a elegível seguinte recebe os 60,00 inteiros")
+    void ordem_recusadas_nao_consomem_saldo() {
+        List<ResultadoDespesa> r = processar(
+                d("a", "2026-07-07", "alimentacao", "150.00", false, false),
+                d("b", "2026-07-07", "alimentacao", "30.00", true, false),
+                d("c", "2026-07-07", "alimentacao", "30.00", true, false),
+                d("e", "2026-07-07", "alimentacao", "60.00", true, false));
+        assertEquals(Codigo.NOTA_FISCAL_AUSENTE, motivo(r.get(0)));
+        assertEquals(Status.APROVADA_INTEGRAL, r.get(1).status());
+        assertEquals(Codigo.DUPLICATA, motivo(r.get(2)));
+        assertEquals(v("0.00"), r.get(2).valorAprovado());
+        // O saldo foi consumido só pela despesa b (30,00): sobram 30,00 para e, que pediu 60,00.
+        assertEquals(v("30.00"), r.get(3).valorAprovado());
+        assertEquals(Codigo.LIMITE_EXCEDIDO, motivo(r.get(3)));
+    }
+
+    @Test
+    @Tag("RN-006")
+    @Tag("RN-001")
+    @DisplayName("RN-006/AMB-015: viagem verificada no grupo inteiro antes de consumir saldo: condições diferentes no mesmo dia e categoria recusam todas, mesmo as que caberiam no teto de 90,00")
+    void ordem_viagem_no_grupo_antes_do_saldo() {
+        List<ResultadoDespesa> r = processar(
+                d("a", "2026-07-03", "alimentacao", "70.00", true, true),
+                d("b", "2026-07-03", "alimentacao", "10.00", true, false),
+                d("c", "2026-07-03", "alimentacao", "5.00", true, true),
+                d("e", "2026-07-04", "alimentacao", "60.00", true, false));
+        for (int i = 0; i < 3; i++) {
+            assertEquals(Codigo.VIAGEM_INCONSISTENTE, motivo(r.get(i)), r.get(i).id());
+            assertEquals(v("0.00"), r.get(i).valorAprovado(), r.get(i).id());
+        }
+        // O outro dia não foi afetado: saldo próprio, teto de 60,00.
+        assertEquals(Status.APROVADA_INTEGRAL, r.get(3).status());
+        assertEquals(v("60.00"), r.get(3).valorAprovado());
+    }
+
+    @Test
+    @Tag("RN-006")
+    @DisplayName("RN-006/AMB-015: viagem inconsistente vem antes do limite: duas despesas de transporte (100,00 e 90,00) com condições diferentes, de modo que a de 90,00 passaria de 80,00 se o limite viesse antes são VIAGEM_INCONSISTENTE, não LIMITE_EXCEDIDO")
+    void ordem_viagem_antes_do_limite() {
+        List<ResultadoDespesa> r = processar(
+                d("a", "2026-07-06", "transporte_urbano", "100.00", true, true),
+                d("b", "2026-07-06", "transporte_urbano", "90.00", true, false));
+        assertEquals(Codigo.VIAGEM_INCONSISTENTE, motivo(r.get(0)));
+        assertEquals(Codigo.VIAGEM_INCONSISTENTE, motivo(r.get(1)));
+    }
+
+    @Test
+    @Tag("RN-006")
+    @Tag("RN-005")
+    @DisplayName("RN-006/AMB-019: despesa recusada antes (sem nota) não entra no grupo da viagem: o primeiro impedimento é o dela e a outra do mesmo dia segue sem conflito")
+    void ordem_recusada_antes_nao_entra_no_grupo_da_viagem() {
+        List<ResultadoDespesa> r = processar(
+                d("a", "2026-07-03", "alimentacao", "150.00", false, true),
+                d("b", "2026-07-03", "alimentacao", "10.00", true, false));
+        assertEquals(Codigo.NOTA_FISCAL_AUSENTE, motivo(r.get(0)));
+        assertEquals(Status.APROVADA_INTEGRAL, r.get(1).status());
+        assertEquals(v("10.00"), r.get(1).valorAprovado());
+    }
+
+    @Test
+    @Tag("RN-012")
+    @Tag("RN-007")
+    @Tag("RN-009")
+    @Tag("RN-005")
+    @DisplayName("AMB-019: o primeiro impedimento define o único motivo, de ponta a ponta: id repetido, depois fora do período, categoria e nota")
+    void ordem_primeiro_impedimento_define_o_motivo() {
+        List<ResultadoDespesa> r = processar(
+                d("x", "2026-07-07", "alimentacao", "20.00", true, false),
+                d("x", "2026-04-15", "coworking", "150.00", false, false),
+                d("y", "2026-04-15", "coworking", "150.00", false, false),
+                d("z", "2026-07-08", "coworking", "150.00", false, false),
+                d("w", "2026-07-09", "transporte_urbano", "150.00", false, false));
+        assertEquals(Status.APROVADA_INTEGRAL, r.get(0).status());
+        assertEquals(Codigo.DADOS_INVALIDOS, motivo(r.get(1)));
+        assertEquals(Codigo.FORA_DA_COMPETENCIA, motivo(r.get(2)));
+        assertEquals(Codigo.CATEGORIA_NAO_REEMBOLSAVEL, motivo(r.get(3)));
+        assertEquals(Codigo.NOTA_FISCAL_AUSENTE, motivo(r.get(4)));
+    }
+
+    @Test
+    @Tag("RN-012")
+    @DisplayName("RN-012/D-001: id repetido antes de tudo, de ponta a ponta: a segunda ocorrência é DADOS_INVALIDOS mesmo sendo elegível no resto, e não consome saldo")
+    void ordem_id_repetido_antes_de_tudo() {
+        List<ResultadoDespesa> r = processar(
+                d("a", "2026-07-07", "alimentacao", "10.00", true, false),
+                d("a", "2026-07-07", "alimentacao", "50.00", true, false),
+                d("b", "2026-07-07", "alimentacao", "50.00", true, false));
+        assertEquals(Codigo.DADOS_INVALIDOS, motivo(r.get(1)));
+        assertEquals(v("0.00"), r.get(1).valorAprovado());
+        assertEquals(Status.APROVADA_INTEGRAL, r.get(2).status());
+        assertEquals(v("50.00"), r.get(2).valorAprovado());
     }
 
     // ---- exemplo oficial ---------------------------------------------------------------------
