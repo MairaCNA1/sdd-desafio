@@ -93,7 +93,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
 
 ## Fase 2 — Leitor de entrada
 
-- [ ] **T-005** — Leitor: JSON legível para valores brutos
+- [x] **T-005** — Leitor: JSON legível para valores brutos
   - **Objetivo:** ler o arquivo em UTF-8 e produzir `EntradaBruta`, classificando cada campo em
     `Ausente`, `Nulo`, `Texto`, `Numero` (`BigDecimal` + `escritoComoInteiro`), `Booleano` ou
     `Outro`. Não decide validade. `colaborador.nome` e `colaborador.centro_custo` não são lidos.
@@ -107,7 +107,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     preservados; `colaborador.nome` e `centro_custo` de qualquer tipo sem efeito; o exemplo
     oficial é lido sem erro.
   - **Verificar:** `mvn test -Dtest=LeitorDeEntradaTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `d2a3012`
 
 - [ ] **T-006** — Leitor: chave repetida e números sem perda
   - **Objetivo:** ligar a detecção estrita de chave repetida (em qualquer objeto) e garantir
