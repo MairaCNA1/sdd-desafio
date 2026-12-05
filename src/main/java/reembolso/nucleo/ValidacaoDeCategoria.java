@@ -17,9 +17,7 @@ final class ValidacaoDeCategoria {
         if (Categoria.de(despesa.categoria()).isPresent()) {
             return new ResultadoDaValidacao.Valida(despesa);
         }
-        String descricao = "Despesa na posição " + despesa.posicao() + ": categoria '" + despesa.categoria()
-                + "' não é reembolsável; as categorias aceitas são " + Categoria.ALIMENTACAO.nome() + ", "
-                + Categoria.TRANSPORTE_URBANO.nome() + " e " + Categoria.HOSPEDAGEM.nome() + ".";
+        String descricao = TextosDeMotivo.categoriaNaoReembolsavel(despesa.posicao(), despesa.categoria());
         return new ResultadoDaValidacao.Invalida(new Motivo(Codigo.CATEGORIA_NAO_REEMBOLSAVEL, descricao));
     }
 }

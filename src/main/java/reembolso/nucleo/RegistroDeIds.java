@@ -36,8 +36,7 @@ final class RegistroDeIds {
         if (primeira == null) {
             return Optional.empty();
         }
-        String descricao = "Despesa na posição " + despesa.posicao() + ": id '" + texto.valor()
-                + "' repetido; já usado pela despesa na posição " + primeira + ".";
+        String descricao = TextosDeMotivo.idRepetido(despesa.posicao(), texto.valor(), primeira);
         return Optional.of(new Motivo(Codigo.DADOS_INVALIDOS, descricao));
     }
 }

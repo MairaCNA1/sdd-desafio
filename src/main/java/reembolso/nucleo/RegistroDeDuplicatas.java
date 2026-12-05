@@ -44,9 +44,7 @@ final class RegistroDeDuplicatas {
         if (anterior == null) {
             return Optional.empty();
         }
-        String descricao = "Despesa na posição " + despesa.posicao() + ": duplicata da despesa '"
-                + anterior.id() + "' na posição " + anterior.posicao()
-                + " (mesma data, categoria, fornecedor, descrição e valor).";
+        String descricao = TextosDeMotivo.duplicata(despesa.posicao(), anterior.id(), anterior.posicao());
         return Optional.of(new Motivo(Codigo.DUPLICATA, descricao));
     }
 }

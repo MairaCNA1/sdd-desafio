@@ -22,9 +22,7 @@ final class ReembolsoDeHospedagem {
         if (valor.compareTo(limite) <= 0) {
             return new Decisao(despesa, limite, valor, Optional.empty());
         }
-        String descricao = "Despesa na posição " + despesa.posicao() + ": valor " + valor.toPlainString()
-                + " passa do limite de " + limite.toPlainString() + "; aprovado " + limite.toPlainString()
-                + " e recusado " + valor.subtract(limite).toPlainString() + ".";
+        String descricao = TextosDeMotivo.limiteExcedido(despesa, limite);
         return new Decisao(despesa, limite, limite, Optional.of(new Motivo(Codigo.LIMITE_EXCEDIDO, descricao)));
     }
 }

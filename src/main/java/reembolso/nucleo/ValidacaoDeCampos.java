@@ -32,23 +32,23 @@ final class ValidacaoDeCampos {
 
     static ResultadoDaValidacao validar(DespesaBruta b) {
         if (!(b.id() instanceof Bruto.Texto id)) {
-            return invalida(b, "id", "texto", b.id());
+            return invalida(b, "id", TextosDeMotivo.ESPERADO_TEXTO, b.id());
         }
         if (!(b.data() instanceof Bruto.Texto dataTexto)) {
-            return invalida(b, "data", "data no formato AAAA-MM-DD", b.data());
+            return invalida(b, "data", TextosDeMotivo.ESPERADO_DATA, b.data());
         }
         LocalDate data = Formatos.data(dataTexto.valor()).orElse(null);
         if (data == null) {
-            return invalida(b, "data", "data válida no formato AAAA-MM-DD", b.data());
+            return invalida(b, "data", TextosDeMotivo.ESPERADO_DATA_VALIDA, b.data());
         }
         if (!(b.categoria() instanceof Bruto.Texto categoriaTexto)) {
-            return invalida(b, "categoria", "texto", b.categoria());
+            return invalida(b, "categoria", TextosDeMotivo.ESPERADO_TEXTO, b.categoria());
         }
         if (!(b.valor() instanceof Bruto.Numero valor)) {
-            return invalida(b, "valor", "número", b.valor());
+            return invalida(b, "valor", TextosDeMotivo.ESPERADO_NUMERO, b.valor());
         }
         if (!(b.temNotaFiscal() instanceof Bruto.Booleano temNota)) {
-            return invalida(b, "tem_nota_fiscal", "verdadeiro ou falso", b.temNotaFiscal());
+            return invalida(b, "tem_nota_fiscal", TextosDeMotivo.ESPERADO_BOOLEANO, b.temNotaFiscal());
         }
 
         boolean emViagem;
@@ -56,7 +56,7 @@ final class ValidacaoDeCampos {
             case Bruto.Ausente a -> emViagem = false;
             case Bruto.Booleano bool -> emViagem = bool.valor();
             default -> {
-                return invalida(b, "em_viagem", "verdadeiro ou falso", b.emViagem());
+                return invalida(b, "em_viagem", TextosDeMotivo.ESPERADO_BOOLEANO, b.emViagem());
             }
         }
 
@@ -70,7 +70,7 @@ final class ValidacaoDeCampos {
                         quantidadeDiarias = n.valor().toBigIntegerExact();
                 default -> {
                     return invalida(b, "quantidade_diarias",
-                            "inteiro positivo escrito como número inteiro (sem parte decimal nem expoente)",
+                            TextosDeMotivo.ESPERADO_DIARIAS,
                             b.quantidadeDiarias());
                 }
             }
@@ -81,7 +81,7 @@ final class ValidacaoDeCampos {
             case Bruto.Ausente a -> descricao = "";
             case Bruto.Texto t -> descricao = t.valor();
             default -> {
-                return invalida(b, "descricao", "texto", b.descricao());
+                return invalida(b, "descricao", TextosDeMotivo.ESPERADO_TEXTO, b.descricao());
             }
         }
         String fornecedor;
@@ -89,7 +89,7 @@ final class ValidacaoDeCampos {
             case Bruto.Ausente a -> fornecedor = "";
             case Bruto.Texto t -> fornecedor = t.valor();
             default -> {
-                return invalida(b, "fornecedor", "texto", b.fornecedor());
+                return invalida(b, "fornecedor", TextosDeMotivo.ESPERADO_TEXTO, b.fornecedor());
             }
         }
 
@@ -99,8 +99,7 @@ final class ValidacaoDeCampos {
     }
 
     private static ResultadoDaValidacao invalida(DespesaBruta b, String campo, String esperado, Bruto encontrado) {
-        String descricao = "Despesa na posição " + b.posicao() + ": campo '" + campo
-                + "' inválido; esperado " + esperado + Formatos.encontrado(encontrado) + ".";
+        String descricao = TextosDeMotivo.campoInvalido(b.posicao(), campo, esperado, encontrado);
         return new ResultadoDaValidacao.Invalida(new Motivo(Codigo.DADOS_INVALIDOS, descricao));
     }
 }

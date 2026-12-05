@@ -19,8 +19,7 @@ final class ValidacaoDeCompetencia {
         if (dentro) {
             return new ResultadoDaValidacao.Valida(despesa);
         }
-        String descricao = "Despesa na posição " + despesa.posicao() + ": data " + despesa.data()
-                + " fora do período de " + periodo.inicio() + " a " + periodo.fim() + ".";
+        String descricao = TextosDeMotivo.foraDoPeriodo(despesa.posicao(), despesa.data(), periodo);
         return new ResultadoDaValidacao.Invalida(new Motivo(Codigo.FORA_DA_COMPETENCIA, descricao));
     }
 }

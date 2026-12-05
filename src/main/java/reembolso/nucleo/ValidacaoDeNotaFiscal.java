@@ -21,8 +21,7 @@ final class ValidacaoDeNotaFiscal {
         if (!politica.exigeNotaFiscal(valor) || despesa.temNotaFiscal()) {
             return new ResultadoDaValidacao.Valida(despesa);
         }
-        String descricao = "Despesa na posição " + despesa.posicao() + ": valor " + valor.toPlainString()
-                + " acima de " + politica.limiarNotaFiscal().toPlainString() + " exige nota fiscal.";
+        String descricao = TextosDeMotivo.notaFiscalAusente(despesa.posicao(), valor, politica.limiarNotaFiscal());
         return new ResultadoDaValidacao.Invalida(new Motivo(Codigo.NOTA_FISCAL_AUSENTE, descricao));
     }
 }

@@ -62,11 +62,8 @@ final class PassagemB {
         if (condicoes.size() < 2) {
             return Optional.empty();
         }
-        String ids = despesas.stream()
-                .map(e -> "'" + e.despesa().id() + "' (em_viagem " + (e.despesa().emViagem() ? "verdadeiro" : "falso") + ")")
-                .collect(Collectors.joining(", "));
-        String descricao = "Despesas de " + grupo.categoria() + " em " + grupo.data()
-                + " com condição de viagem divergente: " + ids + "; corrija a entrada.";
+        String descricao = TextosDeMotivo.viagemInconsistente(
+                grupo.categoria(), grupo.data(), despesas.stream().map(AvaliacaoDaDespesa.Elegivel::despesa).toList());
         return Optional.of(new Motivo(Codigo.VIAGEM_INCONSISTENTE, descricao));
     }
 }

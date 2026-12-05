@@ -28,9 +28,7 @@ final class ValidacaoDeEstorno {
         if (estorno.isEmpty()) {
             return new ResultadoDaValidacao.Valida(despesa);
         }
-        String descricao = "Despesa na posição " + despesa.posicao() + ": estorno de "
-                + Formatos.numero(estorno.get()) + " ignorado; não é reembolsável e não abate saldo"
-                + " nem outras despesas.";
+        String descricao = TextosDeMotivo.estorno(despesa.posicao(), estorno.get());
         return new ResultadoDaValidacao.Invalida(new Motivo(Codigo.VALOR_NEGATIVO, descricao));
     }
 

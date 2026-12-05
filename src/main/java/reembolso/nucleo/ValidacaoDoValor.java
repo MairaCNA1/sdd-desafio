@@ -21,9 +21,7 @@ final class ValidacaoDoValor {
     static ResultadoDaValidacao validar(Despesa despesa) {
         BigDecimal arredondado = Dinheiro.arredondar(despesa.valor());
         if (arredondado.signum() == 0) {
-            String descricao = "Despesa na posição " + despesa.posicao()
-                    + ": campo 'valor' inválido; o valor é zero depois de arredondado a duas casas"
-                    + " (encontrado número " + Formatos.numero(despesa.valor()) + ").";
+            String descricao = TextosDeMotivo.valorZero(despesa.posicao(), despesa.valor());
             return new ResultadoDaValidacao.Invalida(new Motivo(Codigo.DADOS_INVALIDOS, descricao));
         }
         return new ResultadoDaValidacao.Valida(despesa.comValor(arredondado));

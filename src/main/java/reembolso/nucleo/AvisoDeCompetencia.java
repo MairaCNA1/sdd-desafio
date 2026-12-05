@@ -24,8 +24,6 @@ final class AvisoDeCompetencia {
         }
         return Optional.of(new Aviso(
                 Codigo.COMPETENCIA_INCONSISTENTE,
-                "O período de " + periodo.inicio() + " a " + periodo.fim()
-                        + " não está contido no mês de competência " + competencia
-                        + "; o cálculo usa o período informado (inicio e fim)."));
+                TextosDeMotivo.competenciaInconsistente(periodo)));
     }
 }

@@ -49,17 +49,10 @@ final class SaldoDiario {
     }
 
     private static Motivo esgotado(Despesa despesa, BigDecimal teto) {
-        String descricao = "Despesa na posição " + despesa.posicao() + ": o saldo diário de " + despesa.categoria()
-                + " em " + despesa.data() + " (" + teto.toPlainString()
-                + ") já foi totalmente consumido por despesas anteriores.";
-        return new Motivo(Codigo.SALDO_DIARIO_ESGOTADO, descricao);
+        return new Motivo(Codigo.SALDO_DIARIO_ESGOTADO, TextosDeMotivo.saldoEsgotado(despesa, teto));
     }
 
     private static Motivo excedido(Despesa despesa, BigDecimal teto, BigDecimal saldo, BigDecimal aprovado) {
-        String descricao = "Despesa na posição " + despesa.posicao() + ": valor " + despesa.valor().toPlainString()
-                + " passa do saldo restante de " + saldo.toPlainString() + " do dia " + despesa.data()
-                + " (teto " + teto.toPlainString() + "); aprovado " + aprovado.toPlainString() + " e recusado "
-                + despesa.valor().subtract(aprovado).toPlainString() + ".";
-        return new Motivo(Codigo.LIMITE_EXCEDIDO, descricao);
+        return new Motivo(Codigo.LIMITE_EXCEDIDO, TextosDeMotivo.saldoExcedido(despesa, teto, saldo, aprovado));
     }
 }
