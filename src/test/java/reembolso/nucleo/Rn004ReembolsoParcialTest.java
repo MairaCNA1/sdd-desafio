@@ -9,6 +9,7 @@ import static reembolso.nucleo.DespesaBrutaDeTeste.texto;
 import static reembolso.nucleo.DespesaBrutaDeTeste.umaDespesa;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -17,8 +18,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * T-019: reembolso parcial por limite, na hospedagem (despesa a despesa). A parte do saldo diário de
- * alimentação entra neste mesmo teste na T-020, e a de transporte na T-021.
+ * RN-004. T-019: reembolso parcial por limite, na hospedagem (despesa a despesa). T-020: parcial pelo saldo
+ * diário de alimentação. A parte do saldo de transporte entra neste mesmo teste na T-021.
  */
 @Tag("RN-004")
 @Tag("AMB-003")
@@ -85,6 +86,53 @@ class Rn004ReembolsoParcialTest {
         assertDinheiro(aprovado, d.valorAprovado());
         assertDinheiro(recusado, d.valorRecusado());
         assertEquals(0, d.despesa().valor().compareTo(d.valorAprovado().add(d.valorRecusado())));
+    }
+
+    // ---- T-020: parcial pelo saldo diário de alimentação -------------------------------------
+
+    private static DespesaBrutaDeTeste alimentacao(int posicao, String id, String valor) {
+        return umaDespesa().posicao(posicao).id(texto(id)).data(texto("2026-07-03")).categoria("alimentacao")
+                .valor(numero(valor)).temNotaFiscal(bool(true));
+    }
+
+    private static Decisao decisaoDe(Desfecho d) {
+        return org.junit.jupiter.api.Assertions.assertInstanceOf(Desfecho.Decidida.class, d).decisao();
+    }
+
+    @Test
+    @DisplayName("RN-004: d-014 (61,00) → aprovado 60,00, recusado 1,00, aprovada_parcial, LIMITE_EXCEDIDO")
+    void rn004_d014_parcial_na_alimentacao() {
+        Decisao d = decisaoDe(ElegivelDeTeste.desfechos(
+                alimentacao(1, "d-014", "61.00").data(texto("2026-07-31")).categoria("ALIMENTACAO")).get(0));
+        assertDinheiro("60.00", d.valorAprovado());
+        assertDinheiro("1.00", d.valorRecusado());
+        assertEquals(Status.APROVADA_PARCIAL, d.status());
+        assertEquals(Codigo.LIMITE_EXCEDIDO, d.motivo().orElseThrow().codigo());
+    }
+
+    @Test
+    @DisplayName("RN-004: d-002 com aprovado 0,00 por saldo esgotado tem status recusada e motivo SALDO_DIARIO_ESGOTADO")
+    void rn004_d002_saldo_esgotado_e_recusada() {
+        List<Desfecho> r = ElegivelDeTeste.desfechos(
+                alimentacao(1, "d-001", "72.50"), alimentacao(2, "d-002", "38.00"));
+        Decisao d002 = decisaoDe(r.get(1));
+        assertDinheiro("0.00", d002.valorAprovado());
+        assertDinheiro("38.00", d002.valorRecusado());
+        assertEquals(Status.RECUSADA, d002.status());
+        assertEquals(Codigo.SALDO_DIARIO_ESGOTADO, d002.motivo().orElseThrow().codigo());
+    }
+
+    @Test
+    @DisplayName("RN-004: aprovado + recusado = valor original em toda despesa decidida de alimentação e hospedagem")
+    void rn004_soma_fecha_na_passagem_c() {
+        DespesaBrutaDeTeste hotel = umaDespesa().posicao(4).id(texto("h")).data(texto("2026-07-03"))
+                .categoria("hospedagem").valor(numero("480.00")).temNotaFiscal(bool(true));
+        List<Desfecho> r = ElegivelDeTeste.desfechos(alimentacao(1, "a", "72.50"), alimentacao(2, "b", "38.00"),
+                alimentacao(3, "c", "0.01"), hotel);
+        for (Desfecho desfecho : r) {
+            Decisao d = decisaoDe(desfecho);
+            assertEquals(0, d.despesa().valor().compareTo(d.valorAprovado().add(d.valorRecusado())));
+        }
     }
 
     @Test

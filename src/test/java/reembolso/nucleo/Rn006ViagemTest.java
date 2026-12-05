@@ -384,6 +384,64 @@ class Rn006ViagemTest {
         assertEquals(new BigDecimal("61.00"), d.valor());
     }
 
+    // ---- T-020: alimentação em viagem (saldo de 90,00) ---------------------------------------
+
+    private static Decisao decisao(Desfecho d) {
+        return assertInstanceOf(Desfecho.Decidida.class, d).decisao();
+    }
+
+    private static void assertDecisao(String aprovado, String recusado, Status status, Decisao d) {
+        assertEquals(new BigDecimal(aprovado), d.valorAprovado(), "aprovado " + d.valorAprovado());
+        assertEquals(new BigDecimal(recusado), d.valorRecusado(), "recusado " + d.valorRecusado());
+        assertEquals(status, d.status());
+    }
+
+    @Test
+    @DisplayName("RN-006: d-001 + d-002 ambas em viagem: saldo de 90,00; d-001 recebe 72,50 e d-002 recebe 17,50")
+    void rn006_saldo_d001_d002_em_viagem() {
+        List<Desfecho> r = ElegivelDeTeste.desfechos(
+                viagem(alimentacao(1, "d-001", "72.50"), true), viagem(alimentacao(2, "d-002", "38.00"), true));
+        Decisao d001 = decisao(r.get(0));
+        assertDecisao("72.50", "0.00", Status.APROVADA_INTEGRAL, d001);
+        assertEquals(new BigDecimal("90.00"), d001.limiteAplicado());
+        Decisao d002 = decisao(r.get(1));
+        assertDecisao("17.50", "20.50", Status.APROVADA_PARCIAL, d002);
+        assertEquals(Codigo.LIMITE_EXCEDIDO, d002.motivo().orElseThrow().codigo());
+    }
+
+    @Test
+    @DisplayName("RN-006: d-014 (61,00) com em_viagem verdadeiro → 61,00 integral (saldo de 90,00)")
+    void rn006_saldo_d014_em_viagem() {
+        Decisao d = decisao(ElegivelDeTeste.desfechos(
+                viagem(alimentacao(1, "d-014", "61.00").data(texto("2026-07-31")).categoria("ALIMENTACAO"), true)).get(0));
+        assertDecisao("61.00", "0.00", Status.APROVADA_INTEGRAL, d);
+        assertTrue(d.motivo().isEmpty());
+        assertEquals(new BigDecimal("90.00"), d.limiteAplicado());
+    }
+
+    @Test
+    @DisplayName("RN-006: sem viagem, d-014 (61,00) recebe 60,00; o mesmo valor em viagem recebe tudo: só o campo muda o resultado")
+    void rn006_saldo_so_o_campo_muda_o_resultado() {
+        DespesaBrutaDeTeste d014 = alimentacao(1, "d-014", "61.00").data(texto("2026-07-31"));
+        assertDecisao("60.00", "1.00", Status.APROVADA_PARCIAL, decisao(ElegivelDeTeste.desfechos(d014).get(0)));
+        assertDecisao("61.00", "0.00", Status.APROVADA_INTEGRAL,
+                decisao(ElegivelDeTeste.desfechos(viagem(d014, true)).get(0)));
+    }
+
+    @Test
+    @DisplayName("RN-006: conflito de viagem não consome saldo: a despesa do mesmo dia recusada pelo conflito não tira saldo de ninguém")
+    void rn006_saldo_conflito_nao_consome() {
+        List<Desfecho> r = ElegivelDeTeste.desfechos(
+                viagem(alimentacao(1, "d-001", "72.50"), true),
+                alimentacao(2, "d-002", "38.00"),
+                alimentacao(3, "d-020", "10.00").data(texto("2026-07-04")));
+        assertEquals(Codigo.VIAGEM_INCONSISTENTE,
+                assertInstanceOf(Desfecho.JaRecusada.class, r.get(0)).recusada().motivo().codigo());
+        assertEquals(Codigo.VIAGEM_INCONSISTENTE,
+                assertInstanceOf(Desfecho.JaRecusada.class, r.get(1)).recusada().motivo().codigo());
+        assertDecisao("10.00", "0.00", Status.APROVADA_INTEGRAL, decisao(r.get(2)));
+    }
+
     @Test
     @DisplayName("RN-006: categoria fora da política não chega ao limite: é erro de programação")
     void rn006_limite_categoria_fora_da_politica() {

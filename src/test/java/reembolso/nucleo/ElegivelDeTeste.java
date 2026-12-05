@@ -18,6 +18,21 @@ final class ElegivelDeTeste {
 
     private ElegivelDeTeste() {}
 
+    /** As passagens A, B e C reais, em sequência, sobre as despesas dadas (política v3, julho de 2026). */
+    static List<Desfecho> desfechos(DespesaBrutaDeTeste... despesas) {
+        List<reembolso.entrada.DespesaBruta> brutas = new java.util.ArrayList<>();
+        for (DespesaBrutaDeTeste d : despesas) {
+            brutas.add(d.build());
+        }
+        return desfechos(brutas);
+    }
+
+    static List<Desfecho> desfechos(List<reembolso.entrada.DespesaBruta> brutas) {
+        List<AvaliacaoDaDespesa> daA = new PassagemA(JULHO, Politica.v3()).avaliar(brutas);
+        List<AvaliacaoDaDespesa> daB = new PassagemB().avaliar(daA);
+        return new PassagemC(Politica.v3()).avaliar(daB);
+    }
+
     static Despesa de(DespesaBrutaDeTeste bruta) {
         AvaliacaoDaDespesa a = new PassagemA(JULHO, Politica.v3()).avaliar(List.of(bruta.build())).get(0);
         return assertInstanceOf(AvaliacaoDaDespesa.Elegivel.class, a).despesa();
