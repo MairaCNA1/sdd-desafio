@@ -38,7 +38,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
 
 ## Fase 1 — Fundação
 
-- [ ] **T-001** — Criar o `pom.xml` e o esqueleto do build
+- [x] **T-001** — Criar o `pom.xml` e o esqueleto do build
   - **Objetivo:** projeto Maven com Java 21, Jackson (`jackson-databind`), JUnit 5 e
     `maven-shade-plugin` (jar `motor-reembolso.jar`, classe `main` no manifesto); **verificar a
     compatibilidade e fixar as versões** (versões estáveis compatíveis com Java 21, conferidas em
@@ -53,7 +53,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `target/motor-reembolso.jar`; `java -jar target/motor-reembolso.jar` executa sem erro de
     carga de classe.
   - **Verificar:** `mvn test` · `mvn package` · `java -jar target/motor-reembolso.jar`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `303914b`
 
 - [ ] **T-002** — Objeto `Politica` (60 / 80 / 250, fator 1,50, limiar 100,00)
   - **Objetivo:** objeto imutável com os parâmetros da seção 4 do plano e o cálculo do limite
