@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Passagem C: limite e saldo (spec 1.3, seção 8, passos 5 segunda metade e 6; RN-001, RN-003,
+ * Passagem C: limite e saldo (spec 1.4, seção 8, passos 5 segunda metade e 6; RN-001, RN-003,
  * RN-004, RN-006; plan.md, DT-001; T-019, T-020).
  *
  * <p>Percorre, na ordem do arquivo, o resultado da passagem B. As despesas já recusadas passam
@@ -17,8 +17,8 @@ import java.util.Objects;
  *       ({@link ReembolsoDeHospedagem}, T-019);
  *   <li>alimentação: saldo diário compartilhado por data, no teto de 60,00 (90,00 em viagem), com
  *       aprovação parcial e {@code SALDO_DIARIO_ESGOTADO} ({@link SaldoDiario}, T-020);
- *   <li>transporte urbano: o mesmo mecanismo, com o seu teto, é da T-021; até lá uma despesa de
- *       transporte elegível lança {@link UnsupportedOperationException}.
+ *   <li>transporte urbano: o mesmo mecanismo, com o seu teto de 80,00 (120,00 em viagem); o saldo é
+ *       por (categoria, data), então fica independente do de alimentação (T-021).
  * </ul>
  *
  * <p>Os saldos nascem a cada chamada de {@link #avaliar}: a mesma instância pode ser reutilizada e
@@ -50,9 +50,7 @@ final class PassagemC {
                 .orElseThrow(() -> new IllegalArgumentException("categoria fora da política: " + despesa.categoria()));
         return switch (categoria) {
             case HOSPEDAGEM -> ReembolsoDeHospedagem.aplicar(despesa, politica);
-            case ALIMENTACAO -> saldo.aplicar(despesa, LimiteDaDespesa.de(despesa, politica));
-            case TRANSPORTE_URBANO -> throw new UnsupportedOperationException(
-                    "Saldo diário de transporte urbano ainda não implementado (T-021).");
+            case ALIMENTACAO, TRANSPORTE_URBANO -> saldo.aplicar(despesa, LimiteDaDespesa.de(despesa, politica));
         };
     }
 }
