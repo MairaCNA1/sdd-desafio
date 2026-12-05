@@ -1,0 +1,36 @@
+package reembolso.nucleo;
+
+import java.math.BigDecimal;
+import reembolso.entrada.Bruto;
+
+/**
+ * Valores que saem no resultado de uma despesa recusada por dados inválidos (spec 1.3, RN-012,
+ * AMB-020, AMB-022, seção 4.2; plan.md, DT-011 "Nulo versus zero"; T-011).
+ *
+ * <ul>
+ *   <li>{@code valor} não lido ({@code Ausente}, {@code Nulo}, texto, booleano, objeto ou lista, ou
+ *       número de tamanho extremo): {@code valorOriginal} nulo, aprovado e recusado 0,00; a
+ *       despesa não contribui com valor monetário para os totais (conta só em {@code recusadas}).
+ *   <li>{@code valor} lido: {@code valorOriginal} é o valor arredondado (RN-011); aprovado 0,00;
+ *       recusado é o próprio valor original quando positivo, e 0,00 quando zero ou negativo (não é
+ *       estorno: só {@code VALOR_NEGATIVO} entra em {@code total_estornos_ignorados}).
+ * </ul>
+ *
+ * <p>Vale para o {@code valor} de uma despesa já recusada por dados inválidos, qualquer que seja o
+ * campo inválido (por exemplo, {@code id} repetido). Nunca lança exceção: um {@code Numero} só
+ * chega aqui dentro dos limites de tamanho da D-003, garantidos pelo leitor.
+ *
+ * @param valorOriginal nulo quando o {@code valor} não pôde ser lido
+ */
+record ValoresDeRecusa(BigDecimal valorOriginal, BigDecimal valorAprovado, BigDecimal valorRecusado) {
+
+    private static final BigDecimal ZERO = Dinheiro.arredondar(BigDecimal.ZERO);
+
+    static ValoresDeRecusa de(Bruto valor) {
+        if (valor instanceof Bruto.Numero numero) {
+            BigDecimal original = Dinheiro.arredondar(numero.valor());
+            return new ValoresDeRecusa(original, ZERO, original.signum() > 0 ? original : ZERO);
+        }
+        return new ValoresDeRecusa(null, ZERO, ZERO);
+    }
+}

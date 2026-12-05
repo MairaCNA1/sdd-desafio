@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,8 +25,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import reembolso.nucleo.Dinheiro;
 
 /**
- * T-005 e T-006: o leitor só classifica o tipo de cada campo; não valida (RN-012 é do núcleo).
- * Rejeita JSON ilegível, chave repetida e número grande demais.
+ * T-005, T-006 e T-011: o leitor só classifica o tipo e o tamanho de cada campo; não valida
+ * (RN-012 é do núcleo). Rejeita JSON ilegível (inclusive número mal formado) e chave repetida;
+ * número bem formado de tamanho extremo é classificado, não rejeitado (D-003, AMB-022).
  */
 @Tag("RN-012")
 class LeitorDeEntradaTest {
@@ -387,23 +390,149 @@ class LeitorDeEntradaTest {
                 assertInstanceOf(Bruto.Numero.class, valorDe(semZeroFinal)).valor());
     }
 
-    // ---- T-006: números grandes demais --------------------------------------------------------
+    // ---- T-011 (D-003, AMB-022): tamanho dos números ------------------------------------------
+    // Substitui os dois testes da T-006 que afirmavam "número com mais de 1000 caracteres é erro
+    // de arquivo": agora o número bem formado é classificado individualmente.
 
-    @Test
-    @DisplayName("DT-011-A: número com mais de 1000 caracteres → ErroDeEntrada")
-    void numero_grande_demais_e_ilegivel() {
-        String enorme = "1".repeat(1001);
-        ErroDeEntrada e = assertThrows(ErroDeEntrada.class, () -> valorDe(enorme));
-        assertTrue(e.getMessage().startsWith("Entrada ilegível: um número excede"), e.getMessage());
-        assertThrows(ErroDeEntrada.class, () -> valorDe("0." + "0".repeat(2000) + "1"));
-        assertThrows(ErroDeEntrada.class, () -> umaDespesa("\"quantidade_diarias\":" + enorme));
+    private static String digitos(int quantidade) {
+        return "7".repeat(quantidade);
+    }
+
+    private static void assertExtremo(String escrito) {
+        assertEquals(Bruto.NUMERO_EXTREMO, valorDe(escrito), escrito.length() > 40 ? "número longo" : escrito);
+    }
+
+    private static void assertNumero(String escrito) {
+        assertInstanceOf(Bruto.Numero.class, valorDe(escrito),
+                escrito.length() > 40 ? "número longo" : escrito);
+    }
+
+    @ParameterizedTest(name = "{0} → NumeroExtremo")
+    @DisplayName("AMB-022: expoente extremo é classificado como NumeroExtremo, sem exceção e sem derrubar o arquivo")
+    @ValueSource(strings = {
+        "1E999999999", "-1E999999999", "1E-999999999", "1E-2147483648", "1E2147483648",
+        "1E99999999999999999999999", "1e-99999999999999999999999", "1E+1001", "1e-1001", "1E1001",
+        "0E1001", "5.5E-1001"})
+    @Tag("AMB-022")
+    void numero_de_expoente_extremo(String escrito) {
+        assertExtremo(escrito);
+    }
+
+    @ParameterizedTest(name = "{0} → Numero (exatamente nos limites)")
+    @DisplayName("AMB-022: exatamente nos limites o número é aceito como número comum")
+    @ValueSource(strings = {
+        "1E999", "1E-1000", "0.001E1000", "0.1E1000", "1.5E999", "9E-1000", "0E1000", "0E-1000",
+        "1e0000000000000000000001", "1E+999", "-1E999", "60.00", "72.50", "0.1", "33.335", "2", "2.0", "1E2"})
+    @Tag("AMB-022")
+    void numero_nos_limites_e_aceito(String escrito) {
+        assertNumero(escrito);
     }
 
     @Test
-    @DisplayName("DT-011-A: número dentro do limite (999 dígitos) continua legível")
-    void numero_no_limite_e_legivel() {
-        Bruto.Numero n = assertInstanceOf(Bruto.Numero.class, valorDe("1".repeat(999)));
-        assertTrue(n.escritoComoInteiro());
+    @Tag("AMB-022")
+    @DisplayName("AMB-022: 1.000 dígitos de coeficiente valem; 1.001 não (inteiro e decimal, com e sem sinal)")
+    void coeficiente_de_mil_digitos_no_limite() {
+        Bruto.Numero inteiro = assertInstanceOf(Bruto.Numero.class, valorDe(digitos(1000)));
+        assertTrue(inteiro.escritoComoInteiro());
+        assertExtremo(digitos(1001));
+        assertExtremo("-" + digitos(1001));
+        assertNumero("-" + digitos(1000));
+        assertNumero("0." + digitos(999)); // "0" + 999 casas = 1.000 dígitos
+        assertExtremo("0." + digitos(1000)); // 1.001 dígitos, mesmo com expoente 0
+        assertExtremo("0." + "0".repeat(2000) + "1"); // os zeros contam como dígitos
+        assertExtremo(digitos(600) + "." + digitos(401)); // só a soma passa do limite
+        assertNumero(digitos(600) + "." + digitos(400));
+    }
+
+    @ParameterizedTest(name = "{0} → NumeroExtremo (parte inteira passa de 1.000 dígitos)")
+    @DisplayName("AMB-022: mais de 1.000 dígitos na parte inteira, depois do expoente, mesmo com coeficiente e expoente pequenos")
+    @ValueSource(strings = {"1E1000", "10E999", "1.5E1000", "-1E1000", "99E999", "0.0001E1004"})
+    @Tag("AMB-022")
+    void parte_inteira_acima_do_limite(String escrito) {
+        // "0.0001E1004": o expoente 1004 também passa; os demais isolam o terceiro limite.
+        assertExtremo(escrito);
+    }
+
+    @Test
+    @Tag("AMB-022")
+    @DisplayName("AMB-022: o valor zero nunca excede o limite da parte inteira; zeros à esquerda não contam")
+    void zero_e_zeros_a_esquerda() {
+        assertNumero("0E1000");
+        assertNumero("0.000E1000");
+        assertNumero("0.001E1000"); // vale 10^997
+        assertNumero("0.0000000001E1000"); // vale 10^990
+    }
+
+    @Test
+    @Tag("AMB-022")
+    @DisplayName("AMB-022: número de milhões de dígitos é classificado em tempo curto, sem criar BigDecimal")
+    void numero_gigante_em_tempo_curto() {
+        String tres_milhoes = digitos(3_000_000);
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            assertExtremo(tres_milhoes);
+            assertExtremo("-" + tres_milhoes + ".25");
+            assertExtremo("0." + tres_milhoes);
+        });
+    }
+
+    @Test
+    @Tag("AMB-022")
+    @DisplayName("AMB-022: número de tamanho extremo não derruba o arquivo nem a despesa vizinha")
+    void arquivo_com_despesa_extrema_e_despesa_valida() {
+        EntradaBruta entrada = ler("""
+                {"colaborador":{"id":"c-1"},
+                 "periodo":{"competencia":"2026-07","inicio":"2026-07-01","fim":"2026-07-31"},
+                 "despesas":[
+                   {"id":"d-x","data":"2026-07-03","categoria":"alimentacao","valor":1E999999999,"tem_nota_fiscal":true},
+                   {"id":"d-006","data":"2026-07-09","categoria":"alimentacao","valor":54.90,"tem_nota_fiscal":true},
+                   {"id":"d-y","data":"2026-07-10","categoria":"alimentacao","valor":-1E-2147483648,"tem_nota_fiscal":true}]}""");
+        List<DespesaBruta> despesas = entrada.despesas().orElseThrow();
+        assertEquals(3, despesas.size());
+        assertEquals(Bruto.NUMERO_EXTREMO, despesas.get(0).valor());
+        assertEquals(new Bruto.Texto("d-x"), despesas.get(0).id()); // o resto da despesa é lido
+        assertEquals(0, new BigDecimal("54.90").compareTo(
+                assertInstanceOf(Bruto.Numero.class, despesas.get(1).valor()).valor()));
+        assertEquals(Bruto.NUMERO_EXTREMO, despesas.get(2).valor());
+        assertEquals(List.of(1, 2, 3), despesas.stream().map(DespesaBruta::posicao).toList());
+    }
+
+    @Test
+    @Tag("AMB-022")
+    @DisplayName("AMB-022: número extremo em outros campos numéricos é só classificado (quem decide é o núcleo)")
+    void numero_extremo_em_outros_campos() {
+        assertEquals(Bruto.NUMERO_EXTREMO,
+                umaDespesa("\"quantidade_diarias\":" + digitos(1001)).quantidadeDiarias());
+        assertEquals(Bruto.NUMERO_EXTREMO, umaDespesa("\"quantidade_diarias\":1E1001").quantidadeDiarias());
+        assertEquals(Bruto.NUMERO_EXTREMO, ler("""
+                {"colaborador":{"id":1E999999999},"despesas":[]}""").colaboradorId());
+        // um campo desconhecido com número extremo é ignorado
+        assertEquals(Bruto.AUSENTE, umaDespesa("\"outro\":1E999999999").valor());
+    }
+
+    @ParameterizedTest(name = "{0} → arquivo ilegível")
+    @DisplayName("AMB-022: número mal formado continua sendo erro de arquivo (sintaxe), diferente de número bem formado grande")
+    @ValueSource(strings = {"1E", "1e+", "1.", ".5", "01", "+1", "-", "--1", "1.5.2", "1E1.5", "0x10", "NaN", "Infinity", "1_000"})
+    @Tag("AMB-022")
+    void numero_mal_formado_e_erro_de_arquivo(String escrito) {
+        ErroDeEntrada e = assertThrows(ErroDeEntrada.class, () -> valorDe(escrito), escrito);
+        assertTrue(e.getMessage().startsWith("Entrada ilegível"), e.getMessage());
+    }
+
+    @Test
+    @Tag("AMB-022")
+    @DisplayName("AMB-022: número mal formado ao lado de despesa válida ainda rejeita o arquivo inteiro")
+    void numero_mal_formado_rejeita_o_arquivo() {
+        String json = """
+                {"colaborador":{"id":"c-1"},"despesas":[
+                  {"id":"d-006","valor":54.90},{"id":"d-x","valor":1E}]}""";
+        assertThrows(ErroDeEntrada.class, () -> ler(json));
+    }
+
+    @Test
+    @DisplayName("JSON aninhado além do limite de profundidade do Jackson → ErroDeEntrada com mensagem própria")
+    void profundidade_excessiva_e_ilegivel() {
+        ErroDeEntrada e = assertThrows(ErroDeEntrada.class, () -> ler("[".repeat(1500)));
+        assertTrue(e.getMessage().startsWith("Entrada ilegível: o arquivo excede"), e.getMessage());
     }
 
     // ---- Arquivo -------------------------------------------------------------------------

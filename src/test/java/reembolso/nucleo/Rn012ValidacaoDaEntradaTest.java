@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import reembolso.entrada.Bruto;
@@ -675,5 +676,182 @@ class Rn012ValidacaoDaEntradaTest {
         assertTrue(motivos.get(1).isEmpty());
         Motivo m = motivos.get(2).orElseThrow();
         assertTrue(m.descricao().contains("posição 3") && m.descricao().contains("posição 1"), m.descricao());
+    }
+
+    // ---- T-011: parte "valor" (passos 1a e 1c; AMB-020, AMB-022, D-003) -------------------------
+
+    private static ResultadoDaValidacao passos1aE1c(DespesaBruta bruta) {
+        ResultadoDaValidacao campos = ValidacaoDeCampos.validar(bruta);
+        return campos instanceof ResultadoDaValidacao.Valida v ? ValidacaoDoValor.validar(v.despesa()) : campos;
+    }
+
+    private static DespesaBruta despesaComValorDoJson(String valorEscrito) {
+        String json = "{\"despesas\":[{\"id\":\"d-001\",\"data\":\"2026-07-03\",\"categoria\":\"alimentacao\","
+                + "\"valor\":" + valorEscrito + ",\"tem_nota_fiscal\":true}]}";
+        return LeitorDeEntrada.ler(json.getBytes(StandardCharsets.UTF_8)).despesas().orElseThrow().get(0);
+    }
+
+    private static void assertValores(ValoresDeRecusa v, String original, String aprovado, String recusado) {
+        if (original == null) {
+            assertEquals(null, v.valorOriginal());
+        } else {
+            assertEquals(0, new BigDecimal(original).compareTo(v.valorOriginal()), "original " + v.valorOriginal());
+            assertEquals(2, v.valorOriginal().scale());
+        }
+        assertEquals(0, new BigDecimal(aprovado).compareTo(v.valorAprovado()), "aprovado " + v.valorAprovado());
+        assertEquals(0, new BigDecimal(recusado).compareTo(v.valorRecusado()), "recusado " + v.valorRecusado());
+        assertEquals(2, v.valorAprovado().scale());
+        assertEquals(2, v.valorRecusado().scale());
+    }
+
+    static Stream<Arguments> valoresNaoLidos() {
+        return Stream.of(
+                Arguments.of("ausente", Bruto.AUSENTE),
+                Arguments.of("null", Bruto.NULO),
+                Arguments.of("\"72.50\" (texto)", texto("72.50")),
+                Arguments.of("true", bool(true)),
+                Arguments.of("objeto ou lista", Bruto.OUTRO),
+                Arguments.of("número de tamanho extremo", Bruto.NUMERO_EXTREMO));
+    }
+
+    @ParameterizedTest(name = "valor {0} → DADOS_INVALIDOS, valor_original nulo, 0,00 e 0,00")
+    @DisplayName("RN-012/AMB-020: valor não lido recusa a despesa com valor_original nulo, aprovado e recusado 0,00")
+    @MethodSource("valoresNaoLidos")
+    @Tag("AMB-020")
+    @Tag("AMB-022")
+    void rn012_valor_nao_lido(String rotulo, Bruto valor) {
+        DespesaBruta bruta = umaDespesa().valor(valor).build();
+        Motivo m = assertInstanceOf(ResultadoDaValidacao.Invalida.class, ValidacaoDeCampos.validar(bruta)).motivo();
+        assertEquals(Codigo.DADOS_INVALIDOS, m.codigo());
+        assertTrue(m.descricao().contains("'valor'"), m.descricao());
+        assertValores(ValoresDeRecusa.de(valor), null, "0.00", "0.00");
+    }
+
+    @ParameterizedTest(name = "valor {0} → original {1}, aprovado 0,00, recusado {2}")
+    @DisplayName("RN-012/RN-011: despesa inválida com valor lido: original arredondado; recusado é o original só se positivo")
+    @CsvSource({
+        "72.50, 72.50, 72.50",
+        "33.333, 33.33, 33.33",
+        "33.335, 33.34, 33.34",
+        "0.005, 0.01, 0.01",
+        "0.00, 0.00, 0.00",
+        "0.004, 0.00, 0.00",
+        "-0.004, 0.00, 0.00",
+        "-45.00, -45.00, 0.00",
+        "-0.005, -0.01, 0.00"
+    })
+    @Tag("AMB-020")
+    @Tag("RN-011")
+    void rn012_despesa_invalida_com_valor_lido(String escrito, String original, String recusado) {
+        assertValores(ValoresDeRecusa.de(DespesaBrutaDeTeste.numero(escrito)), original, "0.00", recusado);
+    }
+
+    @ParameterizedTest(name = "JSON com valor {0} → DADOS_INVALIDOS, valor_original nulo")
+    @DisplayName("AMB-022/D-003: números de expoente extremo lidos do JSON invalidam só a despesa, sem exceção")
+    @ValueSource(strings = {"1E999999999", "-1E999999999", "1E-999999999", "1E-2147483648"})
+    @Tag("AMB-022")
+    void rn012_expoente_extremo_do_json(String escrito) {
+        DespesaBruta bruta = despesaComValorDoJson(escrito);
+        assertEquals(Bruto.NUMERO_EXTREMO, bruta.valor());
+        Motivo m = assertInstanceOf(ResultadoDaValidacao.Invalida.class, passos1aE1c(bruta)).motivo();
+        assertEquals(Codigo.DADOS_INVALIDOS, m.codigo());
+        assertTrue(m.descricao().contains("tamanho extremo"), m.descricao());
+        assertValores(ValoresDeRecusa.de(bruta.valor()), null, "0.00", "0.00");
+    }
+
+    @ParameterizedTest(name = "JSON com valor {0} → imediatamente além do limite")
+    @DisplayName("AMB-022/D-003: imediatamente além dos limites → DADOS_INVALIDOS com valor_original nulo")
+    @ValueSource(strings = {"1E1000", "1E1001", "1E-1001", "1.5E1000", "10E999", "-1E1000"})
+    @Tag("AMB-022")
+    void rn012_alem_dos_limites(String escrito) {
+        DespesaBruta bruta = despesaComValorDoJson(escrito);
+        assertInstanceOf(ResultadoDaValidacao.Invalida.class, passos1aE1c(bruta));
+        assertValores(ValoresDeRecusa.de(bruta.valor()), null, "0.00", "0.00");
+    }
+
+    @Test
+    @Tag("AMB-022")
+    @DisplayName("AMB-022/D-003: coeficiente de 1.001 dígitos é inválido; de 1.000 dígitos é um valor comum")
+    void rn012_coeficiente_nos_limites() {
+        DespesaBruta alem = despesaComValorDoJson("7".repeat(1001));
+        assertInstanceOf(ResultadoDaValidacao.Invalida.class, passos1aE1c(alem));
+        assertValores(ValoresDeRecusa.de(alem.valor()), null, "0.00", "0.00");
+
+        DespesaBruta nolimite = despesaComValorDoJson("7".repeat(1000));
+        Despesa d = assertInstanceOf(ResultadoDaValidacao.Valida.class, passos1aE1c(nolimite)).despesa();
+        assertEquals(2, d.valor().scale());
+        assertEquals(new BigDecimal("7".repeat(1000)).setScale(2), d.valor());
+    }
+
+    @ParameterizedTest(name = "JSON com valor {0} → número comum, segue")
+    @DisplayName("AMB-022/D-003: exatamente nos limites (1E999, 0.001E1000) o valor é comum e segue arredondado")
+    @ValueSource(strings = {"1E999", "0.001E1000", "0.1E1000", "1.5E999"})
+    @Tag("AMB-022")
+    void rn012_valor_nos_limites_segue(String escrito) {
+        DespesaBruta bruta = despesaComValorDoJson(escrito);
+        Despesa d = assertInstanceOf(ResultadoDaValidacao.Valida.class, passos1aE1c(bruta)).despesa();
+        assertEquals(2, d.valor().scale());
+        assertEquals(0, new BigDecimal(escrito).compareTo(d.valor()));
+    }
+
+    @Test
+    @Tag("AMB-022")
+    @DisplayName("AMB-022/D-003: 1E-1000 está no limite do expoente: é número comum, arredonda para 0,00 e vale valor_original 0,00")
+    void rn012_expoente_menos_mil_vira_zero_e_nao_nulo() {
+        DespesaBruta bruta = despesaComValorDoJson("1E-1000");
+        assertInstanceOf(Bruto.Numero.class, bruta.valor());
+        Motivo m = assertInstanceOf(ResultadoDaValidacao.Invalida.class, passos1aE1c(bruta)).motivo();
+        assertEquals(Codigo.DADOS_INVALIDOS, m.codigo());
+        assertTrue(m.descricao().contains("zero"), m.descricao());
+        assertTrue(m.descricao().length() < 200, "descrição compacta, sem 1.000 zeros: " + m.descricao().length());
+        assertValores(ValoresDeRecusa.de(bruta.valor()), "0.00", "0.00", "0.00");
+    }
+
+    @Test
+    @Tag("AMB-022")
+    @DisplayName("AMB-022/D-003: arquivo com despesa de tamanho extremo e despesa válida: só a primeira é recusada")
+    void rn012_arquivo_com_despesa_extrema_e_despesa_valida() {
+        String json = """
+                {"colaborador":{"id":"c-1"},
+                 "periodo":{"competencia":"2026-07","inicio":"2026-07-01","fim":"2026-07-31"},
+                 "despesas":[
+                   {"id":"d-x","data":"2026-07-03","categoria":"alimentacao","valor":1E999999999,"tem_nota_fiscal":true},
+                   {"id":"d-006","data":"2026-07-09","categoria":"alimentacao","valor":54.90,"tem_nota_fiscal":true},
+                   {"id":"d-y","data":"2026-07-10","categoria":"transporte_urbano","valor":-1E999999999,"tem_nota_fiscal":false}]}""";
+        EntradaBruta entrada = LeitorDeEntrada.ler(json.getBytes(StandardCharsets.UTF_8));
+        List<DespesaBruta> brutas = entrada.despesas().orElseThrow();
+        List<ResultadoDaValidacao> r = brutas.stream().map(Rn012ValidacaoDaEntradaTest::passos1aE1c).toList();
+        assertInstanceOf(ResultadoDaValidacao.Invalida.class, r.get(0));
+        Despesa d006 = assertInstanceOf(ResultadoDaValidacao.Valida.class, r.get(1)).despesa();
+        assertEquals(new BigDecimal("54.90"), d006.valor());
+        assertEquals("d-006", d006.id());
+        // negativo de tamanho extremo: não é estorno, é valor não lido
+        assertInstanceOf(ResultadoDaValidacao.Invalida.class, r.get(2));
+        assertValores(ValoresDeRecusa.de(brutas.get(2).valor()), null, "0.00", "0.00");
+        assertEquals(3, r.size(), "uma classificação por despesa, na ordem");
+    }
+
+    @Test
+    @Tag("AMB-022")
+    @Tag("RN-003")
+    @DisplayName("AMB-022/RN-003: quantidade_diarias de tamanho extremo invalida a hospedagem e é ignorada em alimentação")
+    void rn012_quantidade_diarias_de_tamanho_extremo() {
+        String hospedagem = "{\"despesas\":[{\"id\":\"d-010\",\"data\":\"2026-07-14\",\"categoria\":\"hospedagem\","
+                + "\"valor\":480.00,\"tem_nota_fiscal\":true,\"quantidade_diarias\":1E1001}]}";
+        String alimentacao = hospedagem.replace("hospedagem", "alimentacao");
+        DespesaBruta h = LeitorDeEntrada.ler(hospedagem.getBytes(StandardCharsets.UTF_8)).despesas().orElseThrow().get(0);
+        DespesaBruta a = LeitorDeEntrada.ler(alimentacao.getBytes(StandardCharsets.UTF_8)).despesas().orElseThrow().get(0);
+        Motivo m = assertInstanceOf(ResultadoDaValidacao.Invalida.class, ValidacaoDeCampos.validar(h)).motivo();
+        assertEquals(Codigo.DADOS_INVALIDOS, m.codigo());
+        assertTrue(m.descricao().contains("quantidade_diarias"), m.descricao());
+        assertInstanceOf(ResultadoDaValidacao.Valida.class, ValidacaoDeCampos.validar(a));
+    }
+
+    @ParameterizedTest(name = "valor {0} (mal formado) → arquivo ilegível")
+    @DisplayName("AMB-022: número mal formado continua rejeitando o arquivo; só o bem formado grande invalida a despesa")
+    @ValueSource(strings = {"1E", "1.", ".5", "01", "+1"})
+    @Tag("AMB-022")
+    void rn012_numero_mal_formado_rejeita_o_arquivo(String escrito) {
+        assertThrows(ErroDeEntrada.class, () -> despesaComValorDoJson(escrito));
     }
 }

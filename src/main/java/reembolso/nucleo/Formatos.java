@@ -1,5 +1,6 @@
 package reembolso.nucleo;
 
+import java.math.BigDecimal;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -37,13 +38,24 @@ final class Formatos {
         }
     }
 
+    /**
+     * Número para mensagens de erro: por extenso quando é curto; em notação científica quando o
+     * valor por extenso teria centenas de dígitos ({@code 1E+999}), para a descrição que vai ao
+     * resultado continuar legível.
+     */
+    static String numero(BigDecimal valor) {
+        boolean curto = valor.precision() <= 40 && Math.abs((long) valor.scale()) <= 40;
+        return curto ? valor.toPlainString() : valor.toString();
+    }
+
     /** Descreve o que foi encontrado, para a mensagem de erro ser útil. */
     static String encontrado(Bruto valor) {
         return switch (valor) {
             case Bruto.Ausente a -> " (ausente)";
             case Bruto.Nulo n -> " (encontrado null)";
             case Bruto.Texto t -> " (encontrado \"" + t.valor() + "\")";
-            case Bruto.Numero n -> " (encontrado número " + n.valor().toPlainString() + ")";
+            case Bruto.Numero n -> " (encontrado número " + numero(n.valor()) + ")";
+            case Bruto.NumeroExtremo e -> " (encontrado número de tamanho extremo)";
             case Bruto.Booleano b -> " (encontrado " + b.valor() + ")";
             case Bruto.Outro o -> " (encontrado objeto ou lista)";
         };

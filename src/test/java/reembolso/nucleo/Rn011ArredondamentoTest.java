@@ -1,6 +1,7 @@
 package reembolso.nucleo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,8 +11,12 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
-/** T-004: arredondamento a duas casas, metade para cima, empate negativo afastando do zero. */
+/**
+ * T-004: arredondamento a duas casas, metade para cima, empate negativo afastando do zero.
+ * T-011 (parte zero): o valor que arredonda para zero é recusado como dados inválidos.
+ */
 @Tag("RN-011")
 class Rn011ArredondamentoTest {
 
@@ -113,6 +118,46 @@ class Rn011ArredondamentoTest {
         Dinheiro.arredondar(entrada);
         assertEquals(new BigDecimal("33.335"), entrada);
         assertEquals(2, Dinheiro.ESCALA);
+    }
+
+    // ---- T-011: parte "zero depois de arredondado" (passo 1c; D-002, confirmação 4) -----------
+
+    private static ResultadoDaValidacao passo1c(String valorEscrito) {
+        ResultadoDaValidacao campos = ValidacaoDeCampos.validar(
+                DespesaBrutaDeTeste.umaDespesa().valor(DespesaBrutaDeTeste.numero(valorEscrito)).build());
+        Despesa despesa = assertInstanceOf(ResultadoDaValidacao.Valida.class, campos).despesa();
+        return ValidacaoDoValor.validar(despesa);
+    }
+
+    @ParameterizedTest(name = "valor {0} vira 0,00 → DADOS_INVALIDOS")
+    @DisplayName("RN-011/RN-012: valor que arredonda para zero é recusado por DADOS_INVALIDOS (0,00, 0,004, −0,004)")
+    @ValueSource(strings = {"0", "0.00", "0.004", "-0.004", "0.0049", "-0.0049", "0E+5", "1E-3", "-1E-1000", "0.000"})
+    @Tag("RN-012")
+    @Tag("AMB-014")
+    void rn011_zero_depois_de_arredondar_e_dados_invalidos(String escrito) {
+        Motivo m = assertInstanceOf(ResultadoDaValidacao.Invalida.class, passo1c(escrito)).motivo();
+        assertEquals(Codigo.DADOS_INVALIDOS, m.codigo());
+        assertTrue(m.descricao().contains("posição 1") && m.descricao().contains("valor"), m.descricao());
+    }
+
+    @ParameterizedTest(name = "valor {0} → segue com {1}")
+    @DisplayName("RN-011/RN-012: valor que não vira zero segue com o valor arredondado (0,005, −0,005, 33,335)")
+    @CsvSource({
+        "0.005, 0.01",
+        "-0.005, -0.01",
+        "0.01, 0.01",
+        "-0.01, -0.01",
+        "33.335, 33.34",
+        "100.005, 100.01",
+        "72.50, 72.50",
+        "-45.00, -45.00",
+        "-45.005, -45.01"
+    })
+    @Tag("RN-012")
+    void rn011_valor_nao_zero_segue_arredondado(String escrito, String esperado) {
+        Despesa d = assertInstanceOf(ResultadoDaValidacao.Valida.class, passo1c(escrito)).despesa();
+        assertEquals(0, new BigDecimal(esperado).compareTo(d.valor()), d.valor().toPlainString());
+        assertEquals(2, d.valor().scale());
     }
 
     @Test

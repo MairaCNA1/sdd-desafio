@@ -21,6 +21,9 @@ public sealed interface Bruto {
     /** Objeto ou lista JSON (conteúdo não interessa ao núcleo). */
     Outro OUTRO = new Outro();
 
+    /** Número bem formado que passa de um limite de tamanho da RN-012 (D-003, AMB-022). */
+    NumeroExtremo NUMERO_EXTREMO = new NumeroExtremo();
+
     record Ausente() implements Bruto {}
 
     record Nulo() implements Bruto {}
@@ -32,7 +35,8 @@ public sealed interface Bruto {
     }
 
     /**
-     * Número JSON.
+     * Número JSON dentro dos limites de tamanho da RN-012. O leitor só cria {@code Numero} depois
+     * de conferir esses limites pelo texto, então arredondar o valor é seguro (D-003, DT-012).
      *
      * @param escritoComoInteiro verdadeiro só se escrito sem parte decimal nem expoente
      *     (existe para {@code quantidade_diarias}: {@code 2} vale, {@code 2.0} não; RN-003)
@@ -42,6 +46,14 @@ public sealed interface Bruto {
             Objects.requireNonNull(valor, "valor");
         }
     }
+
+    /**
+     * Número JSON bem formado de tamanho extremo: mais de 1.000 dígitos de coeficiente, expoente
+     * escrito fora de −1.000 a +1.000, ou mais de 1.000 dígitos na parte inteira (RN-012, AMB-022).
+     * Não carrega valor: criar um {@link BigDecimal} dele é o risco que a regra evita. Para o
+     * núcleo é "um número que não pôde ser lido".
+     */
+    record NumeroExtremo() implements Bruto {}
 
     record Booleano(boolean valor) implements Bruto {}
 

@@ -1,13 +1,13 @@
 package reembolso.entrada;
 
+import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonLocation;
+import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.core.exc.StreamConstraintsException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -17,22 +17,28 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Leitor de entrada (T-005; plan.md, seção 2 e DT-002/DT-003).
+ * Leitor de entrada (T-005, T-006 e T-011; plan.md, seção 2, DT-002, DT-003 e DT-012).
  *
  * <p>Converte o JSON em {@link EntradaBruta}: classifica cada campo em {@link Bruto} e nada mais.
  * <b>Não decide se um valor é válido</b> (isso é do núcleo, RN-012). Falha com
- * {@link ErroDeEntrada} só quando o JSON é ilegível (malformado, vazio, texto depois do JSON,
- * bytes que não são UTF-8), tem chave repetida ou número grande demais, ou o arquivo não pode
- * ser lido.
+ * {@link ErroDeEntrada} só quando o JSON é ilegível (malformado, inclusive número mal formado,
+ * vazio, texto depois do JSON, bytes que não são UTF-8), tem chave repetida, ou o arquivo não
+ * pode ser lido.
  *
- * <p>Chave repetida em qualquer objeto e número fora dos limites do Jackson também são erro
- * (T-006; PD-4, DT-003, DT-011-A).
+ * <p><b>Leitura por tokens (D-003).</b> O leitor percorre os tokens do analisador e monta a
+ * própria estrutura (mapas e listas de {@link Bruto}), em vez da árvore do Jackson: a árvore
+ * transformaria um número longo em erro de arquivo (limite padrão de 1.000 caracteres) e abortaria
+ * a leitura de {@code 1E-2147483648}. De cada número lê-se só o texto, classificado por
+ * {@link NumeroDaEntrada} antes de qualquer conversão; um número bem formado de tamanho extremo
+ * vira {@link Bruto#NUMERO_EXTREMO} e não derruba o arquivo.
  *
  * <p>{@code colaborador.nome} e {@code colaborador.centro_custo} não são lidos (D-002, confirmação
  * 2); campos desconhecidos são ignorados (spec, seção 4.1).
@@ -40,21 +46,21 @@ import java.util.regex.Pattern;
 public final class LeitorDeEntrada {
 
     /**
-     * Números decimais chegam como BigDecimal (sem passar por double); texto extra é erro; chave
-     * repetida em qualquer objeto, em qualquer nível, é erro (PD-4, RN-012). Números fora dos
-     * limites padrão do Jackson (mais de 1000 caracteres) falham na leitura.
+     * Chave repetida em qualquer objeto, em qualquer nível, é erro (PD-4, RN-012). O limite do
+     * Jackson para o tamanho de um número é elevado ao máximo: quem protege é a classificação por
+     * tamanho (D-003), que custa tempo linear e roda antes de qualquer conversão.
      */
-    private static final ObjectMapper MAPPER =
-            JsonMapper.builder()
+    private static final JsonFactory FABRICA =
+            JsonFactory.builder()
                     .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
-                    .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
-                    .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                    .streamReadConstraints(
+                            StreamReadConstraints.builder().maxNumberLength(Integer.MAX_VALUE).build())
                     .build();
 
     /** Mensagem original do Jackson para chave repetida: {@code Duplicate field 'valor'}. */
     private static final Pattern CHAVE_REPETIDA = Pattern.compile("Duplicate field '(.*)'");
 
-    private static final char BOM = '\uFEFF';
+    private static final char BOM = '﻿';
 
     private LeitorDeEntrada() {}
 
@@ -94,33 +100,89 @@ public final class LeitorDeEntrada {
         }
     }
 
-    private static JsonNode parsear(String texto) {
-        JsonNode raiz;
-        try {
-            raiz = MAPPER.readTree(texto);
+    /**
+     * Devolve a raiz: {@code Map<String, Object>} (objeto), {@code List<Object>} (lista) ou um
+     * {@link Bruto} (valor simples).
+     */
+    private static Object parsear(String texto) {
+        try (JsonParser p = FABRICA.createParser(texto)) {
+            if (p.nextToken() == null) {
+                throw new ErroDeEntrada("Entrada ilegível: o arquivo está vazio.");
+            }
+            Object raiz = lerValor(p);
+            if (p.nextToken() != null) { // texto depois do JSON
+                throw new ErroDeEntrada(
+                        "Entrada ilegível: JSON inválido" + localizacao(p.currentTokenLocation()) + ".");
+            }
+            return raiz;
         } catch (StreamConstraintsException e) {
             throw new ErroDeEntrada(
-                    "Entrada ilegível: um número excede o tamanho máximo aceito" + localizacao(e) + ".", e);
+                    "Entrada ilegível: o arquivo excede um limite de profundidade ou de tamanho de texto"
+                            + localizacao(e.getLocation()) + ".",
+                    e);
         } catch (JsonProcessingException e) {
             Matcher repetida = CHAVE_REPETIDA.matcher(String.valueOf(e.getOriginalMessage()));
             if (repetida.find()) {
                 throw new ErroDeEntrada(
-                        "Entrada inválida: chave repetida '" + repetida.group(1) + "'" + localizacao(e) + ".", e);
+                        "Entrada inválida: chave repetida '" + repetida.group(1) + "'"
+                                + localizacao(e.getLocation()) + ".",
+                        e);
             }
-            throw new ErroDeEntrada("Entrada ilegível: JSON inválido" + localizacao(e) + ".", e);
+            throw new ErroDeEntrada("Entrada ilegível: JSON inválido" + localizacao(e.getLocation()) + ".", e);
+        } catch (IOException e) {
+            throw new ErroDeEntrada("Entrada ilegível: JSON inválido.", e);
         }
-        if (raiz == null || raiz.isMissingNode()) {
-            throw new ErroDeEntrada("Entrada ilegível: o arquivo está vazio.");
-        }
-        return raiz;
     }
 
-    private static String localizacao(JsonProcessingException e) {
-        JsonLocation loc = e.getLocation();
+    private static String localizacao(JsonLocation loc) {
         if (loc == null || loc.getLineNr() < 0) {
             return "";
         }
         return " (linha " + loc.getLineNr() + ", coluna " + loc.getColumnNr() + ")";
+    }
+
+    /** Lê o valor que começa no token atual e deixa o analisador no último token dele. */
+    private static Object lerValor(JsonParser p) throws IOException {
+        JsonToken token = p.currentToken();
+        switch (token) {
+            case START_OBJECT -> {
+                Map<String, Object> objeto = new LinkedHashMap<>();
+                while (p.nextToken() == JsonToken.FIELD_NAME) { // a repetição é recusada pelo analisador
+                    String nome = p.currentName();
+                    p.nextToken();
+                    objeto.put(nome, lerValor(p));
+                }
+                return objeto;
+            }
+            case START_ARRAY -> {
+                List<Object> lista = new ArrayList<>();
+                while (p.nextToken() != JsonToken.END_ARRAY) {
+                    lista.add(lerValor(p));
+                }
+                return lista;
+            }
+            case VALUE_STRING -> {
+                return new Bruto.Texto(p.getText());
+            }
+            // Inteiro só se o texto não tem parte decimal nem expoente: 2 sim; 2.0 e 2e0 não.
+            case VALUE_NUMBER_INT -> {
+                return NumeroDaEntrada.classificar(p.getText(), true);
+            }
+            case VALUE_NUMBER_FLOAT -> {
+                return NumeroDaEntrada.classificar(p.getText(), false);
+            }
+            case VALUE_TRUE -> {
+                return new Bruto.Booleano(true);
+            }
+            case VALUE_FALSE -> {
+                return new Bruto.Booleano(false);
+            }
+            case VALUE_NULL -> {
+                return Bruto.NULO;
+            }
+            default -> throw new ErroDeEntrada(
+                    "Entrada ilegível: JSON inválido" + localizacao(p.currentTokenLocation()) + ".");
+        }
     }
 
     // ---- Montagem da entrada bruta ----------------------------------------------------------
@@ -129,9 +191,9 @@ public final class LeitorDeEntrada {
      * Raiz, {@code colaborador} ou {@code periodo} que não sejam objetos viram campos ausentes;
      * quem rejeita o arquivo por isso é o núcleo (RN-012, T-007).
      */
-    private static EntradaBruta montar(JsonNode raiz) {
-        JsonNode colaborador = objeto(raiz, "colaborador");
-        JsonNode periodo = objeto(raiz, "periodo");
+    private static EntradaBruta montar(Object raiz) {
+        Object colaborador = objeto(raiz, "colaborador");
+        Object periodo = objeto(raiz, "periodo");
         return new EntradaBruta(
                 classificar(campo(colaborador, "id")),
                 classificar(campo(periodo, "competencia")),
@@ -141,21 +203,20 @@ public final class LeitorDeEntrada {
     }
 
     /** Lista de despesas; vazio quando a chave falta, é nula ou não é uma lista. */
-    private static Optional<List<DespesaBruta>> despesas(JsonNode raiz) {
-        JsonNode lista = campo(raiz, "despesas");
-        if (lista == null || !lista.isArray()) {
+    private static Optional<List<DespesaBruta>> despesas(Object raiz) {
+        if (!(campo(raiz, "despesas") instanceof List<?> itens)) {
             return Optional.empty();
         }
-        List<DespesaBruta> despesas = new ArrayList<>(lista.size());
+        List<DespesaBruta> despesas = new ArrayList<>(itens.size());
         int posicao = 1;
-        for (JsonNode item : lista) {
-            despesas.add(item.isObject() ? despesa(posicao, item) : DespesaBruta.semCampos(posicao));
+        for (Object item : itens) {
+            despesas.add(item instanceof Map<?, ?> d ? despesa(posicao, d) : DespesaBruta.semCampos(posicao));
             posicao++;
         }
         return Optional.of(despesas);
     }
 
-    private static DespesaBruta despesa(int posicao, JsonNode d) {
+    private static DespesaBruta despesa(int posicao, Map<?, ?> d) {
         return new DespesaBruta(
                 posicao,
                 classificar(campo(d, "id")),
@@ -170,37 +231,21 @@ public final class LeitorDeEntrada {
     }
 
     /** O filho {@code nome} de {@code pai}, se {@code pai} for objeto e o filho for objeto. */
-    private static JsonNode objeto(JsonNode pai, String nome) {
-        JsonNode filho = campo(pai, nome);
-        return filho != null && filho.isObject() ? filho : null;
+    private static Object objeto(Object pai, String nome) {
+        Object filho = campo(pai, nome);
+        return filho instanceof Map<?, ?> ? filho : null;
     }
 
     /** O filho {@code nome} de {@code pai}, ou {@code null} se {@code pai} não for objeto ou a chave faltar. */
-    private static JsonNode campo(JsonNode pai, String nome) {
-        return pai != null && pai.isObject() ? pai.get(nome) : null;
+    private static Object campo(Object pai, String nome) {
+        return pai instanceof Map<?, ?> mapa ? mapa.get(nome) : null;
     }
 
-    /** Só classifica o tipo; não valida (RN-012 é do núcleo). */
-    static Bruto classificar(JsonNode no) {
-        if (no == null || no.isMissingNode()) {
+    /** Só classifica o tipo; não valida (RN-012 é do núcleo). Objeto e lista viram {@link Bruto#OUTRO}. */
+    private static Bruto classificar(Object no) {
+        if (no == null) {
             return Bruto.AUSENTE;
         }
-        if (no.isNull()) {
-            return Bruto.NULO;
-        }
-        if (no.isTextual()) {
-            return new Bruto.Texto(no.textValue());
-        }
-        if (no.isBoolean()) {
-            return new Bruto.Booleano(no.booleanValue());
-        }
-        if (no.isNumber()) {
-            // Inteiro só se o texto não tem parte decimal nem expoente: 2 sim; 2.0 e 2e0 não.
-            if (no.isIntegralNumber()) {
-                return new Bruto.Numero(new java.math.BigDecimal(no.bigIntegerValue()), true);
-            }
-            return new Bruto.Numero(no.decimalValue(), false);
-        }
-        return Bruto.OUTRO;
+        return no instanceof Bruto bruto ? bruto : Bruto.OUTRO;
     }
 }
