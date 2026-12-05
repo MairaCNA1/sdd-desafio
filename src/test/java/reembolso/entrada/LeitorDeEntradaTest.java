@@ -18,9 +18,14 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import reembolso.nucleo.Dinheiro;
 
-/** T-005: o leitor só classifica o tipo de cada campo; não valida (RN-012 é do núcleo). */
+/**
+ * T-005 e T-006: o leitor só classifica o tipo de cada campo; não valida (RN-012 é do núcleo).
+ * Rejeita JSON ilegível, chave repetida e número grande demais.
+ */
 @Tag("RN-012")
 class LeitorDeEntradaTest {
 
@@ -276,6 +281,129 @@ class LeitorDeEntradaTest {
     void mensagem_informa_linha_e_coluna() {
         ErroDeEntrada e = assertThrows(ErroDeEntrada.class, () -> ler("{\n  \"a\": ,\n}"));
         assertTrue(e.getMessage().contains("linha 2"), e.getMessage());
+    }
+
+    // ---- T-006: chave repetida ---------------------------------------------------------------
+
+    private static final String PERIODO =
+            "\"periodo\":{\"competencia\":\"2026-07\",\"inicio\":\"2026-07-01\",\"fim\":\"2026-07-31\"}";
+
+    @ParameterizedTest(name = "chave repetida: {0}")
+    @DisplayName("PD-4: chave repetida em qualquer objeto rejeita o arquivo inteiro")
+    @Tag("AMB-018")
+    @ValueSource(strings = {
+        // raiz
+        "{\"colaborador\":{\"id\":\"c-1\"},\"colaborador\":{\"id\":\"c-2\"},\"despesas\":[]}",
+        "{\"despesas\":[],\"despesas\":[]}",
+        // colaborador (campo lido e campo informativo não lido)
+        "{\"colaborador\":{\"id\":\"c-1\",\"id\":\"c-2\"},\"despesas\":[]}",
+        "{\"colaborador\":{\"id\":\"c-1\",\"nome\":\"A\",\"nome\":\"B\"},\"despesas\":[]}",
+        // periodo
+        "{\"periodo\":{\"inicio\":\"2026-07-01\",\"inicio\":\"2026-07-02\"},\"despesas\":[]}",
+        "{\"periodo\":{\"competencia\":\"2026-07\",\"competencia\":\"2026-07\"},\"despesas\":[]}",
+        // despesa: valores iguais e diferentes
+        "{\"despesas\":[{\"id\":\"d-1\",\"valor\":10.00,\"valor\":10.00}]}",
+        "{\"despesas\":[{\"id\":\"d-1\",\"valor\":10.00,\"valor\":99.00}]}",
+        "{\"despesas\":[{\"id\":\"d-1\"},{\"id\":\"d-2\",\"id\":\"d-2\"}]}",
+        // campo desconhecido e objeto aninhado desconhecido
+        "{\"despesas\":[{\"id\":\"d-1\",\"extra\":1,\"extra\":2}]}",
+        "{\"extra\":{\"a\":{\"b\":1,\"b\":2}},\"despesas\":[]}"
+    })
+    void chave_repetida_rejeita_o_arquivo(String json) {
+        ErroDeEntrada e = assertThrows(ErroDeEntrada.class, () -> ler(json));
+        assertTrue(e.getMessage().startsWith("Entrada inválida: chave repetida '"), e.getMessage());
+    }
+
+    @Test
+    @Tag("AMB-018")
+    @DisplayName("PD-4: a mensagem cita a chave repetida e a posição")
+    void mensagem_de_chave_repetida_cita_a_chave() {
+        ErroDeEntrada e = assertThrows(ErroDeEntrada.class,
+                () -> ler("{\n \"despesas\":[{\"id\":\"d-1\",\n \"valor\":1,\"valor\":1}]}"));
+        assertTrue(e.getMessage().contains("'valor'"), e.getMessage());
+        assertTrue(e.getMessage().contains("linha 3"), e.getMessage());
+    }
+
+    @Test
+    @Tag("AMB-018")
+    @DisplayName("PD-4: a mesma chave em objetos diferentes não é repetição")
+    void mesma_chave_em_objetos_diferentes_e_valida() {
+        EntradaBruta e = ler("{\"colaborador\":{\"id\":\"c-1\"}," + PERIODO
+                + ",\"despesas\":[{\"id\":\"d-1\",\"valor\":1},{\"id\":\"d-2\",\"valor\":2}]}");
+        assertEquals(new Bruto.Texto("c-1"), e.colaboradorId());
+        assertEquals(2, e.despesas().orElseThrow().size());
+    }
+
+    // ---- T-006: números sem perda -----------------------------------------------------------
+
+    private static BigDecimal arredondadoDoJson(String numeroJson) {
+        Bruto.Numero n = assertInstanceOf(Bruto.Numero.class, valorDe(numeroJson));
+        return Dinheiro.arredondar(n.valor());
+    }
+
+    @ParameterizedTest(name = "lido do JSON: {0} -> {1}")
+    @DisplayName("RN-011: decimais lidos do JSON e arredondados dão o valor decimal exato")
+    @Tag("RN-011")
+    @Tag("AMB-014")
+    @CsvSource({
+        "33.335, 33.34",
+        "100.005, 100.01",
+        "100.004, 100.00",
+        "2.675, 2.68",
+        "1.005, 1.01",
+        "0.145, 0.15",
+        "-0.005, -0.01",
+        "-45.005, -45.01",
+        "33.333, 33.33",
+        "72.50, 72.50"
+    })
+    void decimais_lidos_do_json_nao_passam_por_double(String json, String esperado) {
+        assertEquals(0, new BigDecimal(esperado).compareTo(arredondadoDoJson(json)),
+                json + " deveria virar " + esperado);
+        assertEquals(2, arredondadoDoJson(json).scale());
+    }
+
+    @Test
+    @Tag("RN-011")
+    @DisplayName("RN-011: 0.1 mantém o valor exato (com double seria 0.1000000000000000055...)")
+    void zero_ponto_um_mantem_o_valor_exato() {
+        Bruto.Numero n = assertInstanceOf(Bruto.Numero.class, valorDe("0.1"));
+        assertEquals(new BigDecimal("0.1"), n.valor());
+        assertEquals(0, new BigDecimal("0.30").compareTo(
+                assertInstanceOf(Bruto.Numero.class, valorDe("0.30")).valor()));
+        assertEquals(new BigDecimal("33.335"), assertInstanceOf(Bruto.Numero.class, valorDe("33.335")).valor());
+    }
+
+    @Test
+    @Tag("RN-011")
+    @DisplayName("RN-011: decimal com muitas casas é lido sem perda de dígitos")
+    void decimal_longo_sem_perda() {
+        String longo = "123456789012345678901234567890.123456789012345678901234567890";
+        // compareTo: o Jackson pode remover zeros à direita (escala), mas o valor é exato.
+        assertEquals(0, new BigDecimal(longo).compareTo(
+                assertInstanceOf(Bruto.Numero.class, valorDe(longo)).valor()));
+        String semZeroFinal = "123456789012345678901234567890.123456789012345678901234567891";
+        assertEquals(new BigDecimal(semZeroFinal),
+                assertInstanceOf(Bruto.Numero.class, valorDe(semZeroFinal)).valor());
+    }
+
+    // ---- T-006: números grandes demais --------------------------------------------------------
+
+    @Test
+    @DisplayName("DT-011-A: número com mais de 1000 caracteres → ErroDeEntrada")
+    void numero_grande_demais_e_ilegivel() {
+        String enorme = "1".repeat(1001);
+        ErroDeEntrada e = assertThrows(ErroDeEntrada.class, () -> valorDe(enorme));
+        assertTrue(e.getMessage().startsWith("Entrada ilegível: um número excede"), e.getMessage());
+        assertThrows(ErroDeEntrada.class, () -> valorDe("0." + "0".repeat(2000) + "1"));
+        assertThrows(ErroDeEntrada.class, () -> umaDespesa("\"quantidade_diarias\":" + enorme));
+    }
+
+    @Test
+    @DisplayName("DT-011-A: número dentro do limite (999 dígitos) continua legível")
+    void numero_no_limite_e_legivel() {
+        Bruto.Numero n = assertInstanceOf(Bruto.Numero.class, valorDe("1".repeat(999)));
+        assertTrue(n.escritoComoInteiro());
     }
 
     // ---- Arquivo -------------------------------------------------------------------------

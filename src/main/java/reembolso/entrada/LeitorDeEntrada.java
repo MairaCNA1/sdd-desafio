@@ -2,6 +2,8 @@ package reembolso.entrada;
 
 import com.fasterxml.jackson.core.JsonLocation;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.StreamReadFeature;
+import com.fasterxml.jackson.core.exc.StreamConstraintsException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,6 +19,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Leitor de entrada (T-005; plan.md, seção 2 e DT-002/DT-003).
@@ -24,23 +28,33 @@ import java.util.Optional;
  * <p>Converte o JSON em {@link EntradaBruta}: classifica cada campo em {@link Bruto} e nada mais.
  * <b>Não decide se um valor é válido</b> (isso é do núcleo, RN-012). Falha com
  * {@link ErroDeEntrada} só quando o JSON é ilegível (malformado, vazio, texto depois do JSON,
- * bytes que não são UTF-8) ou o arquivo não pode ser lido.
+ * bytes que não são UTF-8), tem chave repetida ou número grande demais, ou o arquivo não pode
+ * ser lido.
  *
- * <p>Fora desta task: detecção de chave repetida e números fora dos limites do Jackson (T-006).
+ * <p>Chave repetida em qualquer objeto e número fora dos limites do Jackson também são erro
+ * (T-006; PD-4, DT-003, DT-011-A).
  *
  * <p>{@code colaborador.nome} e {@code colaborador.centro_custo} não são lidos (D-002, confirmação
  * 2); campos desconhecidos são ignorados (spec, seção 4.1).
  */
 public final class LeitorDeEntrada {
 
-    /** Números decimais chegam como BigDecimal (sem passar por double); texto extra é erro. */
+    /**
+     * Números decimais chegam como BigDecimal (sem passar por double); texto extra é erro; chave
+     * repetida em qualquer objeto, em qualquer nível, é erro (PD-4, RN-012). Números fora dos
+     * limites padrão do Jackson (mais de 1000 caracteres) falham na leitura.
+     */
     private static final ObjectMapper MAPPER =
             JsonMapper.builder()
+                    .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                     .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
                     .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                     .build();
 
-    private static final char BOM = '﻿';
+    /** Mensagem original do Jackson para chave repetida: {@code Duplicate field 'valor'}. */
+    private static final Pattern CHAVE_REPETIDA = Pattern.compile("Duplicate field '(.*)'");
+
+    private static final char BOM = '\uFEFF';
 
     private LeitorDeEntrada() {}
 
@@ -84,7 +98,15 @@ public final class LeitorDeEntrada {
         JsonNode raiz;
         try {
             raiz = MAPPER.readTree(texto);
+        } catch (StreamConstraintsException e) {
+            throw new ErroDeEntrada(
+                    "Entrada ilegível: um número excede o tamanho máximo aceito" + localizacao(e) + ".", e);
         } catch (JsonProcessingException e) {
+            Matcher repetida = CHAVE_REPETIDA.matcher(String.valueOf(e.getOriginalMessage()));
+            if (repetida.find()) {
+                throw new ErroDeEntrada(
+                        "Entrada inválida: chave repetida '" + repetida.group(1) + "'" + localizacao(e) + ".", e);
+            }
             throw new ErroDeEntrada("Entrada ilegível: JSON inválido" + localizacao(e) + ".", e);
         }
         if (raiz == null || raiz.isMissingNode()) {
