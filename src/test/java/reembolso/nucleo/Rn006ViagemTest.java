@@ -197,7 +197,8 @@ class Rn006ViagemTest {
     }
 
     @Test
-    @DisplayName("RN-006: a regra vale para qualquer categoria: duas hospedagens do mesmo dia divergentes são recusadas")
+    @Tag("D-004")
+    @DisplayName("RN-006/D-004: a regra vale para qualquer categoria: duas hospedagens do mesmo dia divergentes são recusadas")
     void rn006_hospedagem_tambem() {
         DespesaBrutaDeTeste a = umaDespesa().posicao(1).id(texto("h1")).data(texto("2026-07-14"))
                 .categoria("hospedagem").valor(numero("200.00")).temNotaFiscal(bool(true)).emViagem(bool(true));
@@ -206,6 +207,22 @@ class Rn006ViagemTest {
         List<AvaliacaoDaDespesa> r = passagemB(a, b);
         assertViagemInconsistente(r.get(0));
         assertViagemInconsistente(r.get(1));
+    }
+
+    @Test
+    @Tag("D-004")
+    @DisplayName("RN-006/D-004: duas hospedagens do mesmo dia que concordam (ambas verdadeiras, ou ambas ausentes) seguem, cada uma contra o seu limite")
+    void rn006_hospedagens_concordantes_seguem() {
+        DespesaBrutaDeTeste a = umaDespesa().posicao(1).id(texto("h1")).data(texto("2026-07-14"))
+                .categoria("hospedagem").valor(numero("200.00")).temNotaFiscal(bool(true));
+        DespesaBrutaDeTeste b = umaDespesa().posicao(2).id(texto("h2")).data(texto("2026-07-14"))
+                .categoria("hospedagem").valor(numero("210.00")).temNotaFiscal(bool(true));
+        passagemB(a, b).forEach(Rn006ViagemTest::assertSegue);
+        passagemB(viagem(a, true), viagem(b, true)).forEach(Rn006ViagemTest::assertSegue);
+        // Concordando, cada uma é limitada sozinha: 375,00 em viagem cobre as duas (sem saldo compartilhado).
+        List<Desfecho> r = ElegivelDeTeste.desfechos(viagem(a, true), viagem(b, true));
+        assertDecisao("200.00", "0.00", Status.APROVADA_INTEGRAL, decisao(r.get(0)));
+        assertDecisao("210.00", "0.00", Status.APROVADA_INTEGRAL, decisao(r.get(1)));
     }
 
     // ---- o que a passagem entrega ------------------------------------------------------------
