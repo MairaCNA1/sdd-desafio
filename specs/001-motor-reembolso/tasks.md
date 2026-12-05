@@ -348,7 +348,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn003HospedagemPorDiariaTest,Rn004ReembolsoParcialTest,Rn006ViagemTest`
   - **Commit:** `59d434a`
 
-- [ ] **T-020** — Saldo diário de alimentação
+- [x] **T-020** — Saldo diário de alimentação
   - **Objetivo:** consumir o saldo de 60,00 por data, na ordem do arquivo, só por despesas
     elegíveis, sem acúmulo entre dias; saldo insuficiente → aprovação parcial; saldo zerado →
     `SALDO_DIARIO_ESGOTADO`. Em viagem, saldo de 90,00. Mecanismo genérico por (categoria, data).
@@ -364,7 +364,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `aprovado + recusado = original`; despesa recusada por `id` repetido (T-010, T-017) não
     consome saldo: a seguinte do mesmo dia recebe o saldo como se ela não existisse.
   - **Verificar:** `mvn test -Dtest=Rn001AlimentacaoSaldoDiarioTest,Rn004ReembolsoParcialTest,Rn006ViagemTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `c04bf7e`
 
 - [ ] **T-021** — Saldo diário de transporte urbano
   - **Objetivo:** aplicar o saldo de 80,00 por data a transporte, independente do de alimentação.
@@ -536,7 +536,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 
 | Regra da spec | Task(s) | Teste (classe) | Commit |
 |---|---|---|---|
-| RN-001 Alimentação, saldo diário | T-020 | `Rn001AlimentacaoSaldoDiarioTest` | |
+| RN-001 Alimentação, saldo diário | T-020 | `Rn001AlimentacaoSaldoDiarioTest` | `c04bf7e` |
 | RN-002 Transporte, saldo diário | T-021 | `Rn002TransporteSaldoDiarioTest` | |
 | RN-003 Hospedagem por diária | T-009 (validação), T-019 (limite) | `Rn003HospedagemPorDiariaTest` | `b1a2560`, `59d434a` |
 | RN-004 Reembolso parcial | T-019, T-020, T-021 | `Rn004ReembolsoParcialTest` | |
@@ -565,7 +565,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | AMB-013 Estornos | T-012 | `Rn010EstornosTest` | |
 | AMB-014 Arredondamento | T-004, T-012 | `Rn011ArredondamentoTest` | |
 | AMB-015 Ordem entre regras | T-017, T-023 | `OrdemDasRegrasSecao8Test` | |
-| AMB-016 Dia da semana e plantão | T-020 | `Rn001AlimentacaoSaldoDiarioTest` (`d-012`) | |
+| AMB-016 Dia da semana e plantão | T-020 | `Rn001AlimentacaoSaldoDiarioTest` (`d-012`) | `c04bf7e` |
 | AMB-017 Hospedagem por despesa | T-019 | `Rn003HospedagemPorDiariaTest` | `59d434a` |
 | AMB-018 Entrada inválida e `id` repetido | T-006, T-007, T-010, T-017, T-022 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest` | |
 | AMB-019 Um motivo por despesa | T-017, T-022 | `OrdemDasRegrasSecao8Test`, `Rn013...` | |
