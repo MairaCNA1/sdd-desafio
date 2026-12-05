@@ -1,8 +1,8 @@
 package reembolso;
 
 /**
- * Ponto de entrada do jar. Esqueleto da T-001: ainda não calcula nada.
- * A CLI (argumentos, códigos de saída) é implementada nas tasks T-025 e T-026.
+ * Ponto de entrada do jar: repassa os argumentos à {@link Cli} e sai com o código que ela devolve
+ * (plan.md, DT-007; T-025).
  */
 public final class Main {
 
@@ -10,6 +10,6 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        // Intencionalmente vazio até a T-025.
+        System.exit(Cli.executar(args, System.err));
     }
 }
