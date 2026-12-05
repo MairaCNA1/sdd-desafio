@@ -234,7 +234,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest,Rn011ArredondamentoTest,LeitorDeEntradaTest`
   - **Commit:** `66e1b22`
 
-- [ ] **T-012** — Passo 1d: estorno
+- [x] **T-012** — Passo 1d: estorno
   - **Objetivo:** valor negativo depois de arredondado → `VALOR_NEGATIVO`, aprovado 0,00,
     recusado 0,00, somado em `total_estornos_ignorados`; não abate saldo nem outras despesas.
   - **Atende:** RN-010, RN-011, AMB-013, AMB-014, PD-6; D-003 (valor de tamanho extremo, mesmo
@@ -249,7 +249,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     (−45,00 e −0,01) → T-022; despesa de 50,00 de transporte no mesmo dia do estorno recebe 50,00
     → T-021 (que já a cita).
   - **Verificar:** `mvn test -Dtest=Rn010EstornosTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `ec1ac30`
 
 - [ ] **T-013** — Passo 2a: competência da despesa
   - **Objetivo:** recusar com `FORA_DA_COMPETENCIA` a despesa cuja `data` está fora de
