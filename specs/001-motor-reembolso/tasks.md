@@ -299,7 +299,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     duplicata: recusa por falta de nota não impede que uma ocorrência com nota seja avaliada);
     `id` repetido continua `DADOS_INVALIDOS` e não `DUPLICATA`.
   - **Verificar:** `mvn test -Dtest=Rn008DuplicatasTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `57e21d8`
 
 - [ ] **T-017** — Passagem A: ordem das etapas e primeiro motivo
   - **Objetivo:** consolidar as etapas das T-009 a T-016 em **uma lista ordenada declarada em um
