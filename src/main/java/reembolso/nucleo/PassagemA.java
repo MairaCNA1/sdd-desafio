@@ -76,7 +76,7 @@ final class PassagemA {
                 return new AvaliacaoDaDespesa.Recusada(bruta, Optional.ofNullable(andamento.despesa), recusa.get());
             }
         }
-        return new AvaliacaoDaDespesa.Elegivel(andamento.despesa);
+        return new AvaliacaoDaDespesa.Elegivel(bruta, andamento.despesa);
     }
 
     /**

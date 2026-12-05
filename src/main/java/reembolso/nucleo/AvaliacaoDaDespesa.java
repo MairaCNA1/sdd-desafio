@@ -15,9 +15,14 @@ sealed interface AvaliacaoDaDespesa {
     /** Posição da despesa na entrada, a partir de 1. */
     int posicao();
 
-    /** A despesa passou nos passos 1 a 4: tem campos válidos, valor arredondado e categoria normalizada. */
-    record Elegivel(Despesa despesa) implements AvaliacaoDaDespesa {
+    /**
+     * A despesa passou nos passos 1 a 4: tem campos válidos, valor arredondado e categoria
+     * normalizada. Guarda também a despesa bruta, para que uma recusa posterior (passagem B)
+     * possa montar a {@link Recusada}.
+     */
+    record Elegivel(DespesaBruta bruta, Despesa despesa) implements AvaliacaoDaDespesa {
         public Elegivel {
+            Objects.requireNonNull(bruta, "bruta");
             Objects.requireNonNull(despesa, "despesa");
         }
 
