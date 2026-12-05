@@ -215,7 +215,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     arredondamento. Para isso esta task **ajusta o leitor** (DT-012): leitura por tokens, número
     classificado pelo texto como `Numero` ou `NumeroExtremo`; atualiza os testes da T-005/T-006
     que afirmavam "número com mais de 1.000 caracteres é erro de arquivo".
-  - **Atende:** RN-012, RN-011, AMB-020, AMB-022, PD-1, confirmação 4 da D-002, D-003.
+  - **Atende:** RN-012, RN-011, AMB-020, AMB-022, PD-1, confirmação 4 da D-002, D-003; DT-012.
   - **Depende de:** T-004, T-009.
   - **Concluída quando:** `Rn012ValidacaoDaEntradaTest` (parte valor), `Rn011ArredondamentoTest`
     (parte zero) e `LeitorDeEntradaTest` (tamanho dos números) passam: `valor` ausente, `null`,
@@ -231,7 +231,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     curto. **Movido para a T-022** (depende de limite, saldo e totais, ainda inexistentes): essa
     despesa + `d-006` → `total_aprovado` 54,90, `total_recusado` 0,00, `aprovadas_integralmente` 1,
     `recusadas` 1.
-  - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest,Rn011ArredondamentoTest`
+  - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest,Rn011ArredondamentoTest,LeitorDeEntradaTest`
   - **Commit:** `<hash preenchido depois>`
 
 - [ ] **T-012** — Passo 1d: estorno
