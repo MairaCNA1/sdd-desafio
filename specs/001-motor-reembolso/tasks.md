@@ -251,7 +251,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn010EstornosTest`
   - **Commit:** `ec1ac30`
 
-- [ ] **T-013** — Passo 2a: competência da despesa
+- [x] **T-013** — Passo 2a: competência da despesa
   - **Objetivo:** recusar com `FORA_DA_COMPETENCIA` a despesa cuja `data` está fora de
     `inicio`–`fim` (inclusive nas pontas), antes de avaliar a categoria.
   - **Atende:** RN-007, AMB-010.
@@ -260,7 +260,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     30/06 recusada; 01/07 e 31/07 aceitas; 01/08 recusada; `inicio` igual a `fim` aceita só o
     dia; despesa fora do período e de categoria desconhecida → motivo `FORA_DA_COMPETENCIA`.
   - **Verificar:** `mvn test -Dtest=Rn007CompetenciaTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `2a6dbf6`
 
 - [ ] **T-014** — Passo 2b: categorias
   - **Objetivo:** normalizar a categoria por caixa e aceitar só `alimentacao`,
