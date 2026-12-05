@@ -79,7 +79,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=ModeloTest`
   - **Commit:** `1b6dcb8`
 
-- [ ] **T-004** — Arredondamento monetário (RN-011)
+- [x] **T-004** — Arredondamento monetário (RN-011)
   - **Objetivo:** função única que converte um `BigDecimal` lido para escala 2, `HALF_UP`
     (negativos: empate se afasta do zero), usada por todo o núcleo.
   - **Atende:** RN-011, AMB-014, PD-6.
@@ -89,7 +89,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     −0,005 → −0,01; −45,005 → −45,01; −0,004 → 0,00; resultados sempre em escala 2 e comparados
     com `compareTo`.
   - **Verificar:** `mvn test -Dtest=Rn011ArredondamentoTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `5ef6d59`
 
 ## Fase 2 — Leitor de entrada
 
