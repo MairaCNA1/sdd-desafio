@@ -333,7 +333,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn006ViagemTest`
   - **Commit:** `6185206`
 
-- [ ] **T-019** — Passagem C: limite normal ou ampliado e hospedagem
+- [x] **T-019** — Passagem C: limite normal ou ampliado e hospedagem
   - **Objetivo:** determinar o limite (base, × 1,50 em viagem, × `quantidade_diarias` em
     hospedagem) e aplicar hospedagem despesa a despesa (sem saldo compartilhado), com
     `LIMITE_EXCEDIDO` e aprovação parcial quando excede.
@@ -346,7 +346,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `limite_aplicado` preenchido; `d-011` sem inferir viagem; `em_viagem` ausente = falso; valores
     exatos de cada caso conferidos contra as tabelas 7.1 e 7.2 da spec.
   - **Verificar:** `mvn test -Dtest=Rn003HospedagemPorDiariaTest,Rn004ReembolsoParcialTest,Rn006ViagemTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `59d434a`
 
 - [ ] **T-020** — Saldo diário de alimentação
   - **Objetivo:** consumir o saldo de 60,00 por data, na ordem do arquivo, só por despesas
@@ -537,7 +537,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 |---|---|---|---|
 | RN-001 Alimentação, saldo diário | T-020 | `Rn001AlimentacaoSaldoDiarioTest` | |
 | RN-002 Transporte, saldo diário | T-021 | `Rn002TransporteSaldoDiarioTest` | |
-| RN-003 Hospedagem por diária | T-009 (validação), T-019 (limite) | `Rn003HospedagemPorDiariaTest` | |
+| RN-003 Hospedagem por diária | T-009 (validação), T-019 (limite) | `Rn003HospedagemPorDiariaTest` | `b1a2560`, `59d434a` |
 | RN-004 Reembolso parcial | T-019, T-020, T-021 | `Rn004ReembolsoParcialTest` | |
 | RN-005 Nota fiscal | T-015 | `Rn005NotaFiscalTest` | `10a181b` |
 | RN-006 Viagem | T-018, T-019, T-020, T-021 | `Rn006ViagemTest` | |
@@ -555,9 +555,9 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 |---|---|---|---|
 | AMB-001, AMB-002 Saldo diário e ordem de consumo | T-020, T-021 | `Rn001...`, `Rn002...` | |
 | AMB-003 Reembolso parcial | T-019, T-020 | `Rn004ReembolsoParcialTest` | |
-| AMB-004 Diárias | T-009, T-019 | `Rn003HospedagemPorDiariaTest` | |
+| AMB-004 Diárias | T-009, T-019 | `Rn003HospedagemPorDiariaTest` | `b1a2560`, `59d434a` |
 | AMB-005, AMB-006 Fronteira e falta de nota | T-015 | `Rn005NotaFiscalTest` | `10a181b` |
-| AMB-007, AMB-008, AMB-009 Viagem, ampliação, conflito | T-018, T-019 | `Rn006ViagemTest` | |
+| AMB-007, AMB-008, AMB-009 Viagem, ampliação, conflito | T-018, T-019 | `Rn006ViagemTest` | `6185206`, `59d434a` |
 | AMB-010 Data e fronteiras da competência | T-007, T-008, T-013 | `Rn007CompetenciaTest` | `a4094bc`, `7b2e22b`, `2a6dbf6` |
 | AMB-011 Duplicata | T-016 | `Rn008DuplicatasTest` | `57e21d8` |
 | AMB-012 Variações de categoria | T-014 | `Rn009CategoriasTest` | `bc72d0f` |
@@ -565,7 +565,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | AMB-014 Arredondamento | T-004, T-012 | `Rn011ArredondamentoTest` | |
 | AMB-015 Ordem entre regras | T-017, T-023 | `OrdemDasRegrasSecao8Test` | |
 | AMB-016 Dia da semana e plantão | T-020 | `Rn001AlimentacaoSaldoDiarioTest` (`d-012`) | |
-| AMB-017 Hospedagem por despesa | T-019 | `Rn003HospedagemPorDiariaTest` | |
+| AMB-017 Hospedagem por despesa | T-019 | `Rn003HospedagemPorDiariaTest` | `59d434a` |
 | AMB-018 Entrada inválida e `id` repetido | T-006, T-007, T-010, T-017, T-022 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest` | |
 | AMB-019 Um motivo por despesa | T-017, T-022 | `OrdemDasRegrasSecao8Test`, `Rn013...` | |
 | AMB-020 Valor ilegível | T-011 | `Rn012ValidacaoDaEntradaTest` | |
