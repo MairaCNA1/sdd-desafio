@@ -381,8 +381,11 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
 - [ ] **T-022** — Passo 7: registro, status, motivo e totais
   - **Objetivo:** montar um `ResultadoDespesa` por despesa, na posição original; `status`
     integral se e só se sem motivo, parcial ou recusada com exatamente um `Motivo`; calcular
-    contagens e totais (`total_aprovado`, `total_recusado`, `total_estornos_ignorados`).
-  - **Atende:** RN-013, RN-004, AMB-019; seção 8 passo 7.
+    contagens e totais (`total_aprovado`, `total_recusado`, `total_estornos_ignorados`). Ligar
+    as passagens A, B e C ao `Processador` (que deixa de lançar `UnsupportedOperationException`
+    para lista não vazia) e **centralizar os textos de descrição dos motivos** em um só lugar
+    (DT-010), sem mudar o texto de nenhum motivo.
+  - **Atende:** RN-013, RN-004, AMB-019; seção 8 passo 7; DT-001 (as passagens ligadas), DT-010.
   - **Depende de:** T-021.
   - **Concluída quando:** `Rn013IntegridadeDoResultadoTest` passa: mesma quantidade e ordem de
     resultados que a entrada; `aprovada_integral` com lista de motivos vazia; os demais com um
@@ -393,7 +396,12 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     valor ilegível ou de tamanho extremo (T-011) + `d-006` → `total_aprovado` 54,90,
     `total_recusado` 0,00, `aprovadas_integralmente` 1, `recusadas` 1; `total_estornos_ignorados`
     soma os estornos (`d-009` → −45,00; −0,005 → −0,01) e não inclui valor zero, valor não lido
-    nem valor de tamanho extremo (T-011, T-012).
+    nem valor de tamanho extremo (T-011, T-012); nenhuma entrada válida chega a
+    `UnsupportedOperationException`; arquivo com despesas válidas e recusadas misturadas mantém a
+    ordem e o motivo de cada uma; o **exemplo oficial completo** confere, para cada um dos 14 `id`,
+    status, valores aprovado e recusado, `limite_aplicado`, motivo e `em_viagem` da tabela 7.1, e os
+    totais 3 / 4 / 7, 585,43, 1276,41 e −45,00, escritos à mão; os textos de descrição dos
+    motivos vivem em um só lugar e nenhum passo monta texto por conta própria (DT-010).
   - **Verificar:** `mvn test -Dtest=Rn013IntegridadeDoResultadoTest`
   - **Commit:** `<hash preenchido depois>`
 
