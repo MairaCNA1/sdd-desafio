@@ -185,12 +185,17 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     da primeira, qualquer que seja o conteúdo, e não consomem saldo.
   - **Atende:** RN-012, AMB-018, D-001 (confirmações 2 e 3; pendência do `d-008` repetido).
   - **Depende de:** T-009.
-  - **Concluída quando:** `Rn012ValidacaoDaEntradaTest` (parte `id`) passa: duas despesas com
-    `d-006`, segunda diferente → primeira calculada, segunda `DADOS_INVALIDOS`; segunda idêntica
-    → `DADOS_INVALIDOS` e não `DUPLICATA`; três ocorrências → segunda e terceira recusadas;
-    primeira `d-008` fora do período (`FORA_DA_COMPETENCIA`) e segunda de 07/07 20,00 →
-    `DADOS_INVALIDOS`, aprovado 0,00; `id` repetido não consome saldo da despesa seguinte do
-    mesmo dia; cada ocorrência aparece uma vez na saída, em ordem.
+  - **Concluída quando:** `Rn012ValidacaoDaEntradaTest` (parte `id`) comprova o contrato do
+    `RegistroDeIds`, isolado das demais etapas: os `id` são registrados na ordem de entrada; duas
+    despesas com `d-006`, segunda diferente → a segunda é recusada com `DADOS_INVALIDOS` e a
+    descrição cita a posição da primeira (a primeira segue para as etapas seguintes); segunda
+    idêntica → `DADOS_INVALIDOS` e não `DUPLICATA`; três ocorrências → segunda e terceira
+    recusadas; a primeira ocorrência reserva o `id` mesmo que seja recusada por outro motivo
+    (caso `d-008`, no nível do registro); `id` ausente ou que não é texto não reserva nada.
+    Os critérios de integração ficam nas tasks que os comprovam: `FORA_DA_COMPETENCIA` na
+    primeira de `d-008` e uso do registro na ordem da passagem A → T-017; `id` repetido não consome
+    saldo → T-020 e T-021; uma entrada de saída por ocorrência, em ordem, e aprovado 0,00 da
+    segunda `d-008` → T-022.
   - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest`
   - **Commit:** `<hash preenchido depois>`
 
@@ -274,13 +279,16 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
 - [ ] **T-017** — Passagem A: ordem das etapas e primeiro motivo
   - **Objetivo:** consolidar as etapas das T-009 a T-016 em **uma lista ordenada declarada em um
     só lugar**: cada etapa responde "segue" ou "recusa com este motivo"; a primeira recusa
-    encerra a despesa; despesa recusada não consome saldo.
-  - **Atende:** seção 8 da spec (passos 1 a 4), AMB-015, AMB-019; DT-001.
+    encerra a despesa; despesa recusada não consome saldo. A lista usa o `RegistroDeIds` (T-010)
+    como etapa 1b, consultado para toda despesa antes dos demais campos.
+  - **Atende:** seção 8 da spec (passos 1 a 4), AMB-015, AMB-019, RN-012 e AMB-018 (integração do
+    `id` repetido), D-001; DT-001.
   - **Depende de:** T-010, T-011, T-012, T-016.
   - **Concluída quando:** `OrdemDasRegrasSecao8Test` (parte passagem A) passa: `id` repetido
     antes de duplicata; nota antes de duplicata; competência antes de categoria; despesa fora do
     período e sem nota → `FORA_DA_COMPETENCIA`; só um motivo por despesa; validação do arquivo
-    antes do passo 1.
+    antes do passo 1; primeira `d-008` fora do período (`FORA_DA_COMPETENCIA`) e segunda de 07/07
+    20,00 → segunda `DADOS_INVALIDOS` por `id` repetido, e a recusa da primeira não libera o `id`.
   - **Verificar:** `mvn test -Dtest=OrdemDasRegrasSecao8Test`
   - **Commit:** `<hash preenchido depois>`
 
@@ -327,7 +335,8 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     (`SALDO_DIARIO_ESGOTADO`); ordem trocada → 38,00 e 22,00; `d-006` com saldo restante 5,10;
     dia seguinte sem acúmulo; 60,00 integral e 60,01 parcial; `d-014` (61,00) → 60,00 e 1,00;
     `d-012` (sábado/plantão) sem tratamento especial; em viagem `d-001` + `d-002` → 72,50 e
-    17,50; `aprovado + recusado = original`.
+    17,50; `aprovado + recusado = original`; despesa recusada por `id` repetido (T-010, T-017) não
+    consome saldo: a seguinte do mesmo dia recebe o saldo como se ela não existisse.
   - **Verificar:** `mvn test -Dtest=Rn001AlimentacaoSaldoDiarioTest+Rn004ReembolsoParcialTest`
   - **Commit:** `<hash preenchido depois>`
 
@@ -338,7 +347,8 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Concluída quando:** `Rn002TransporteSaldoDiarioTest` passa: `d-003` recebe 80,00 (parcial,
     com nota dispensada em 100,00); 50,00 + 50,00 no mesmo dia → 50,00 e 30,00; saldo de
     alimentação e de transporte do mesmo dia independentes; `d-003`/`d-004` em viagem conforme a
-    spec; estorno do mesmo dia não abate (conferido junto com T-012).
+    spec; estorno do mesmo dia não abate (conferido junto com T-012); despesa de transporte
+    recusada por `id` repetido não consome saldo.
   - **Verificar:** `mvn test -Dtest=Rn002TransporteSaldoDiarioTest`
   - **Commit:** `<hash preenchido depois>`
 
@@ -351,7 +361,9 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Concluída quando:** `Rn013IntegridadeDoResultadoTest` passa: mesma quantidade e ordem de
     resultados que a entrada; `aprovada_integral` com lista de motivos vazia; os demais com um
     motivo; contagens somam o total; para despesa positiva `aprovado + recusado = original`;
-    totais batem com a soma das linhas; duas execuções idênticas dão o mesmo resultado.
+    totais batem com a soma das linhas; duas execuções idênticas dão o mesmo resultado; com `id`
+    repetido, cada ocorrência aparece uma vez na saída, em ordem, inclusive a segunda `d-008`
+    (`DADOS_INVALIDOS`, aprovado 0,00) depois da primeira (`FORA_DA_COMPETENCIA`).
   - **Verificar:** `mvn test -Dtest=Rn013IntegridadeDoResultadoTest`
   - **Commit:** `<hash preenchido depois>`
 
@@ -505,7 +517,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | RN-009 Categorias | T-014 | `Rn009CategoriasTest` | |
 | RN-010 Estornos | T-012 | `Rn010EstornosTest` | |
 | RN-011 Arredondamento | T-004, T-006, T-011, T-012 | `Rn011ArredondamentoTest` | |
-| RN-012 Validação da entrada | T-005, T-006, T-007, T-009, T-010, T-011, T-026 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest`, `CliTest` | |
+| RN-012 Validação da entrada | T-005, T-006, T-007, T-009, T-010, T-011, T-017, T-022, T-026 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest`, `CliTest` | |
 | RN-013 Integridade do resultado | T-007, T-022, T-024, T-027 | `Rn013IntegridadeDoResultadoTest`, `EscritorDeSaidaTest`, `ExemploOficialTest` | |
 
 ### Ambiguidades e decisões
@@ -525,7 +537,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | AMB-015 Ordem entre regras | T-017, T-023 | `OrdemDasRegrasSecao8Test` | |
 | AMB-016 Dia da semana e plantão | T-020 | `Rn001AlimentacaoSaldoDiarioTest` (`d-012`) | |
 | AMB-017 Hospedagem por despesa | T-019 | `Rn003HospedagemPorDiariaTest` | |
-| AMB-018 Entrada inválida e `id` repetido | T-006, T-007, T-010 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest` | |
+| AMB-018 Entrada inválida e `id` repetido | T-006, T-007, T-010, T-017, T-022 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest` | |
 | AMB-019 Um motivo por despesa | T-017, T-022 | `OrdemDasRegrasSecao8Test`, `Rn013...` | |
 | AMB-020 Valor ilegível | T-011 | `Rn012ValidacaoDaEntradaTest` | |
 | AMB-021 Campos opcionais | T-009 | `Rn012ValidacaoDaEntradaTest` | |
