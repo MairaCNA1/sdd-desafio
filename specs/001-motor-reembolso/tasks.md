@@ -541,7 +541,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | RN-004 Reembolso parcial | T-019, T-020, T-021 | `Rn004ReembolsoParcialTest` | |
 | RN-005 Nota fiscal | T-015 | `Rn005NotaFiscalTest` | `10a181b` |
 | RN-006 Viagem | T-018, T-019, T-020, T-021 | `Rn006ViagemTest` | |
-| RN-007 Competência | T-008 (aviso), T-013 (data) | `Rn007CompetenciaTest` | |
+| RN-007 Competência | T-008 (aviso), T-013 (data) | `Rn007CompetenciaTest` | `7b2e22b`, `2a6dbf6` |
 | RN-008 Duplicatas | T-016 | `Rn008DuplicatasTest` | |
 | RN-009 Categorias | T-014 | `Rn009CategoriasTest` | `bc72d0f` |
 | RN-010 Estornos | T-012 | `Rn010EstornosTest` | |
@@ -558,7 +558,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | AMB-004 Diárias | T-009, T-019 | `Rn003HospedagemPorDiariaTest` | |
 | AMB-005, AMB-006 Fronteira e falta de nota | T-015 | `Rn005NotaFiscalTest` | `10a181b` |
 | AMB-007, AMB-008, AMB-009 Viagem, ampliação, conflito | T-018, T-019 | `Rn006ViagemTest` | |
-| AMB-010 Data e fronteiras da competência | T-007, T-008, T-013 | `Rn007CompetenciaTest` | |
+| AMB-010 Data e fronteiras da competência | T-007, T-008, T-013 | `Rn007CompetenciaTest` | `a4094bc`, `7b2e22b`, `2a6dbf6` |
 | AMB-011 Duplicata | T-016 | `Rn008DuplicatasTest` | |
 | AMB-012 Variações de categoria | T-014 | `Rn009CategoriasTest` | `bc72d0f` |
 | AMB-013 Estornos | T-012 | `Rn010EstornosTest` | |
