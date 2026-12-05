@@ -204,7 +204,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest`
   - **Commit:** `8f7da37`
 
-- [ ] **T-011** — Passo 1c: valor ilegível e valor zero
+- [x] **T-011** — Passo 1c: valor ilegível e valor zero
   - **Objetivo:** `valor` ausente, `null` ou não numérico → `DADOS_INVALIDOS` com `valor_original`
     nulo, aprovado e recusado 0,00, sem contribuir com valor para os totais (conta em
     `recusadas`). `valor` que vale zero depois de arredondado (usa T-004) → `DADOS_INVALIDOS`
@@ -232,7 +232,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     despesa + `d-006` → `total_aprovado` 54,90, `total_recusado` 0,00, `aprovadas_integralmente` 1,
     `recusadas` 1.
   - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest,Rn011ArredondamentoTest,LeitorDeEntradaTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `66e1b22`
 
 - [ ] **T-012** — Passo 1d: estorno
   - **Objetivo:** valor negativo depois de arredondado → `VALOR_NEGATIVO`, aprovado 0,00,
