@@ -146,7 +146,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest`
   - **Commit:** `a4094bc`
 
-- [ ] **T-008** — Aviso de competência inconsistente
+- [x] **T-008** — Aviso de competência inconsistente
   - **Objetivo:** gerar o aviso `COMPETENCIA_INCONSISTENTE` quando `inicio` ou `fim` estão fora
     do mês de `competencia`; o cálculo segue usando `inicio`/`fim`. Sem aviso quando o período
     está dentro do mês (inclusive parcial).
@@ -156,7 +156,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `fim` 2026-08-05 → aviso e cálculo segue; período 10/07 a 20/07 → sem aviso; exemplo oficial
     → nenhum aviso.
   - **Verificar:** `mvn test -Dtest=Rn007CompetenciaTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `7b2e22b`
 
 - [ ] **T-009** — Passo 1a: campos e tipos da despesa
   - **Objetivo:** primeira etapa da lista ordenada da passagem A (declarada em um só lugar,
