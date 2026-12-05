@@ -319,7 +319,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
 
 ### Passagem B (viagem) e passagem C (limite e saldo)
 
-- [ ] **T-018** — Passagem B: consistência da condição de viagem
+- [x] **T-018** — Passagem B: consistência da condição de viagem
   - **Objetivo:** agrupar as despesas que sobreviveram à passagem A por categoria e data; se
     `em_viagem` diverge dentro de um grupo, todo o grupo → `VIAGEM_INCONSISTENTE`
     (independentemente da posição no arquivo), antes de qualquer saldo ser consumido;
@@ -331,7 +331,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     conflito detectado também quando a divergente vem depois no arquivo; despesa recusada antes do
     passo 5 não entra no grupo; categorias ou datas diferentes não conflitam.
   - **Verificar:** `mvn test -Dtest=Rn006ViagemTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `6185206`
 
 - [ ] **T-019** — Passagem C: limite normal ou ampliado e hospedagem
   - **Objetivo:** determinar o limite (base, × 1,50 em viagem, × `quantidade_diarias` em
