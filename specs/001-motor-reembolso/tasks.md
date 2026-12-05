@@ -176,7 +176,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `quantidade_diarias` 0, negativa, `1.5`, `2.0`, `2e0`, `"2"`, `true`, `null` em hospedagem →
     `DADOS_INVALIDOS`; `2` vale; `5`, `2.0` e `null` em alimentação ignorados; item de lista que
     é número ou texto → `DADOS_INVALIDOS` mantendo sua posição.
-  - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest+Rn003HospedagemPorDiariaTest`
+  - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest,Rn003HospedagemPorDiariaTest`
   - **Commit:** `b1a2560`
 
 - [x] **T-010** — Passo 1b: `id` repetido
@@ -211,7 +211,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     (parte zero) passam: `valor` ausente, `null` e `"72.50"` → `valor_original` nulo, 0,00 e
     0,00; essa despesa + `d-006` → `total_aprovado` 54,90, `total_recusado` 0,00,
     `aprovadas_integralmente` 1, `recusadas` 1; valor 0,00, 0,004 e −0,004 → `DADOS_INVALIDOS`.
-  - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest+Rn011ArredondamentoTest`
+  - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest,Rn011ArredondamentoTest`
   - **Commit:** `<hash preenchido depois>`
 
 - [ ] **T-012** — Passo 1d: estorno
@@ -320,7 +320,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     50,00; hospedagem em viagem com uma diária → teto 375,00 e com duas → 750,00;
     `limite_aplicado` preenchido; `d-011` sem inferir viagem; `em_viagem` ausente = falso; valores
     exatos de cada caso conferidos contra as tabelas 7.1 e 7.2 da spec.
-  - **Verificar:** `mvn test -Dtest=Rn003HospedagemPorDiariaTest+Rn004ReembolsoParcialTest+Rn006ViagemTest`
+  - **Verificar:** `mvn test -Dtest=Rn003HospedagemPorDiariaTest,Rn004ReembolsoParcialTest,Rn006ViagemTest`
   - **Commit:** `<hash preenchido depois>`
 
 - [ ] **T-020** — Saldo diário de alimentação
@@ -337,7 +337,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `d-012` (sábado/plantão) sem tratamento especial; em viagem `d-001` + `d-002` → 72,50 e
     17,50; `aprovado + recusado = original`; despesa recusada por `id` repetido (T-010, T-017) não
     consome saldo: a seguinte do mesmo dia recebe o saldo como se ela não existisse.
-  - **Verificar:** `mvn test -Dtest=Rn001AlimentacaoSaldoDiarioTest+Rn004ReembolsoParcialTest`
+  - **Verificar:** `mvn test -Dtest=Rn001AlimentacaoSaldoDiarioTest,Rn004ReembolsoParcialTest`
   - **Commit:** `<hash preenchido depois>`
 
 - [ ] **T-021** — Saldo diário de transporte urbano
