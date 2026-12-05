@@ -417,7 +417,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
 
 ## Fase 4 — Escritor, CLI e exemplo oficial
 
-- [ ] **T-024** — Escritor de saída
+- [x] **T-024** — Escritor de saída
   - **Objetivo:** serializar `ResultadoGeral` com `JsonGenerator` (`WRITE_BIGDECIMAL_AS_PLAIN`)
     no formato da seção 4.2: ordem fixa de campos, duas casas decimais, `null` onde a spec manda,
     avisos, totais, UTF-8; bytes gerados em memória antes de qualquer gravação.
@@ -428,7 +428,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     UTF-8; resultados na ordem da entrada; duas serializações iguais byte a byte; lista vazia
     serializa `resultados: []`.
   - **Verificar:** `mvn test -Dtest=EscritorDeSaidaTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `3a142b2`
 
 - [ ] **T-025** — CLI: argumentos e uso incorreto
   - **Objetivo:** classe da CLI que recebe os argumentos e **devolve um inteiro** (testável sem
