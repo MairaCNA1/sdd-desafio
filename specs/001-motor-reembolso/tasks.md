@@ -378,7 +378,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn002TransporteSaldoDiarioTest`
   - **Commit:** `6d91dfc`
 
-- [ ] **T-022** — Passo 7: registro, status, motivo e totais
+- [x] **T-022** — Passo 7: registro, status, motivo e totais
   - **Objetivo:** montar um `ResultadoDespesa` por despesa, na posição original; `status`
     integral se e só se sem motivo, parcial ou recusada com exatamente um `Motivo`; calcular
     contagens e totais (`total_aprovado`, `total_recusado`, `total_estornos_ignorados`). Ligar
@@ -403,7 +403,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     totais 3 / 4 / 7, 585,43, 1276,41 e −45,00, escritos à mão; os textos de descrição dos
     motivos vivem em um só lugar e nenhum passo monta texto por conta própria (DT-010).
   - **Verificar:** `mvn test -Dtest=Rn013IntegridadeDoResultadoTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `411b373`
 
 - [ ] **T-023** — Ordem das regras de ponta a ponta no núcleo
   - **Objetivo:** fechar o teste transversal da seção 8 com as três passagens ligadas.
@@ -553,8 +553,8 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | RN-007 Competência | T-008 (aviso), T-013 (data) | `Rn007CompetenciaTest` | `7b2e22b`, `2a6dbf6` |
 | RN-008 Duplicatas | T-016 | `Rn008DuplicatasTest` | `57e21d8` |
 | RN-009 Categorias | T-014 | `Rn009CategoriasTest` | `bc72d0f` |
-| RN-010 Estornos | T-012 | `Rn010EstornosTest` | |
-| RN-011 Arredondamento | T-004, T-006, T-011, T-012 | `Rn011ArredondamentoTest` | |
+| RN-010 Estornos | T-012 | `Rn010EstornosTest` | `ec1ac30` |
+| RN-011 Arredondamento | T-004, T-006, T-011, T-012 | `Rn011ArredondamentoTest` | `5ef6d59`, `aac4437`, `66e1b22`, `ec1ac30` |
 | RN-012 Validação da entrada | T-005, T-006, T-007, T-009, T-010, T-011, T-017, T-022, T-026 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest`, `CliTest` | |
 | RN-013 Integridade do resultado | T-007, T-022, T-024, T-027 | `Rn013IntegridadeDoResultadoTest`, `EscritorDeSaidaTest`, `ExemploOficialTest` | |
 
@@ -570,19 +570,19 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | AMB-010 Data e fronteiras da competência | T-007, T-008, T-013 | `Rn007CompetenciaTest` | `a4094bc`, `7b2e22b`, `2a6dbf6` |
 | AMB-011 Duplicata | T-016 | `Rn008DuplicatasTest` | `57e21d8` |
 | AMB-012 Variações de categoria | T-014 | `Rn009CategoriasTest` | `bc72d0f` |
-| AMB-013 Estornos | T-012 | `Rn010EstornosTest` | |
-| AMB-014 Arredondamento | T-004, T-012 | `Rn011ArredondamentoTest` | |
+| AMB-013 Estornos | T-012 | `Rn010EstornosTest` | `ec1ac30` |
+| AMB-014 Arredondamento | T-004, T-012 | `Rn011ArredondamentoTest` | `5ef6d59`, `ec1ac30` |
 | AMB-015 Ordem entre regras | T-017, T-023 | `OrdemDasRegrasSecao8Test` | |
 | AMB-016 Dia da semana e plantão | T-020 | `Rn001AlimentacaoSaldoDiarioTest` (`d-012`) | `c04bf7e` |
 | AMB-017 Hospedagem por despesa | T-019 | `Rn003HospedagemPorDiariaTest` | `59d434a` |
-| AMB-018 Entrada inválida e `id` repetido | T-006, T-007, T-010, T-017, T-022 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest` | |
-| AMB-019 Um motivo por despesa | T-017, T-022 | `OrdemDasRegrasSecao8Test`, `Rn013...` | |
-| AMB-020 Valor ilegível | T-011 | `Rn012ValidacaoDaEntradaTest` | |
+| AMB-018 Entrada inválida e `id` repetido | T-006, T-007, T-010, T-017, T-022 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest` | `aac4437`, `a4094bc`, `8f7da37`, `a9ae08d`, `411b373` |
+| AMB-019 Um motivo por despesa | T-017, T-022 | `OrdemDasRegrasSecao8Test`, `Rn013...` | `a9ae08d`, `411b373` |
+| AMB-020 Valor ilegível | T-011 | `Rn012ValidacaoDaEntradaTest` | `66e1b22` |
 | AMB-021 Campos opcionais | T-009 | `Rn012ValidacaoDaEntradaTest` | |
-| AMB-022 Número de tamanho extremo (D-003) | T-006 (ajuste), T-011, T-012, T-022 | `LeitorDeEntradaTest`, `Rn012ValidacaoDaEntradaTest`, `Rn010EstornosTest`, `Rn013...` | |
-| D-003 (limites de tamanho dos números) | T-011, T-012, T-022 | `LeitorDeEntradaTest`, `Rn012...`, `Rn010...`, `Rn013...` | |
+| AMB-022 Número de tamanho extremo (D-003) | T-006 (ajuste), T-011, T-012, T-022 | `LeitorDeEntradaTest`, `Rn012ValidacaoDaEntradaTest`, `Rn010EstornosTest`, `Rn013...` | `aac4437`, `66e1b22`, `ec1ac30`, `411b373` |
+| D-003 (limites de tamanho dos números) | T-011, T-012, T-022 | `LeitorDeEntradaTest`, `Rn012...`, `Rn010...`, `Rn013...` | `66e1b22`, `ec1ac30`, `411b373` |
 | D-004 (consistência de viagem também na hospedagem) | T-018 | `Rn006ViagemTest` (`rn006_hospedagem_tambem`) | `6185206` |
-| D-001 (NF antes de duplicata; `id` repetido) | T-010, T-016, T-017 | `Rn008...`, `Rn012...`, `OrdemDasRegrasSecao8Test` | |
+| D-001 (NF antes de duplicata; `id` repetido) | T-010, T-016, T-017 | `Rn008...`, `Rn012...`, `OrdemDasRegrasSecao8Test` | `8f7da37`, `57e21d8`, `a9ae08d` |
 | D-002 PD-1 (valor ilegível) | T-011 | `Rn012ValidacaoDaEntradaTest` | |
 | D-002 PD-2 (opcionais) | T-005, T-009 | `Rn012...`, `LeitorDeEntradaTest` | |
 | D-002 PD-3 (`quantidade_diarias` inteiro) | T-005, T-009 | `Rn003...`, `LeitorDeEntradaTest` | |
