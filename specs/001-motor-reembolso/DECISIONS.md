@@ -10,6 +10,57 @@ Ordem cronológica inversa: a mais recente primeiro.
 
 ---
 
+## D-004 — Consistência de viagem também na hospedagem (RN-006, AMB-009) · `2026-12-05`
+
+**Data da decisão:** 2026-12-05.
+
+**Gatilho:** revisão da T-018 (passagem B) pelo `sdd-reviewer`. A spec 1.3 diz "todas as despesas
+de mesma categoria e mesma data" sem exceção, mas a justificativa da AMB-009 só fala de saldo
+compartilhado, e a hospedagem não tem saldo compartilhado (AMB-017). Ficava ambíguo se duas
+hospedagens da mesma data precisam concordar sobre `em_viagem`. A implementação da T-018 já
+agrupava todas as categorias, por leitura literal do texto.
+
+**Alternativas avaliadas:**
+
+| | Tratamento | Consequência |
+|---|---|---|
+| **A** | **A verificação vale para todas as categorias, inclusive hospedagem (escolhida)** | Leitura literal do texto da RN-006; mesmo critério para qualquer categoria; nenhuma exceção a explicar. |
+| B | A verificação vale só onde há saldo compartilhado (alimentação e transporte) | Segue a justificativa da AMB-009, mas cria uma exceção que a regra não escreve, e duas hospedagens contraditórias no mesmo dia seriam pagas com tetos diferentes. |
+
+**Decisão (autor, 2026-12-05): opção A.** Duas ou mais despesas de hospedagem da mesma data que
+chegaram ao passo 5 da seção 8 devem ter a mesma condição de viagem. Se divergem, todas as
+despesas desse grupo são recusadas com `VIAGEM_INCONSISTENTE`, 0,00 cada, sem consumir nada. Se
+concordam, cada uma continua sendo avaliada sozinha contra o seu limite (250,00 por diária, ou
+375,00 em viagem, vezes `quantidade_diarias`), sem saldo compartilhado. A regra de ampliação dos
+limites em viagem (RN-006) e a regra de limite por despesa na hospedagem (RN-003, AMB-017) não
+mudam.
+
+**Justificativa:** não há como saber qual declaração está certa quando duas despesas do mesmo dia
+e categoria se contradizem sobre a viagem, e pagar qualquer uma seria apostar (a mesma razão da
+AMB-009); a ampliação do limite depende dessa condição tanto na hospedagem quanto no resto.
+
+**O que mudou na spec** (1.3 → 1.4): RN-006 (uma frase na regra e um aceite novo), AMB-009
+(decisão e justificativa citam a hospedagem), seção 7.2 (uma linha nova). Nenhuma regra nova:
+é um esclarecimento do que o texto já dizia.
+
+**O que isso invalidou:** nada. Nenhum valor nem total do exemplo oficial muda, porque o formato
+original não tem `em_viagem` e a regra nunca é acionada nele.
+
+**Impacto técnico:** nenhum no `plan.md` (a DT-001 já descreve o agrupamento por categoria e
+data) e nenhum no código: a passagem B (T-018) e o teste `rn006_hospedagem_tambem` já seguem esta
+decisão. Os documentos que citam a versão da spec foram atualizados para 1.4.
+
+**Tasks afetadas:** nenhuma foi reaberta. T-018 (`[x]`) já cumpre a decisão; a rastreabilidade
+passa a citá-la (matriz, linha D-004). Nenhuma task muda de estado ou de hash.
+
+**Casos de teste:** o teste de hospedagem em conflito de viagem da T-018 recebe a tag
+`@Tag("D-004")` e um caso de hospedagens concordantes (ambas verdadeiras e ambas ausentes) que
+seguem avaliadas sozinhas.
+
+**Custo:** documentação (spec, este registro, referências de versão) e a etiqueta de um teste.
+
+---
+
 ## D-003 — Limite de tamanho para números da entrada (`valor`) · `2026-12-05`
 
 **Data da decisão:** 2026-12-05.

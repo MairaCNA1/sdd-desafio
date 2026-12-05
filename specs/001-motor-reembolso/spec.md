@@ -1,6 +1,6 @@
 # Spec — Motor de Cálculo de Reembolso
 
-**Versão:** 1.3 · **Status:** Aprovada · **Última alteração:** 2026-12-05
+**Versão:** 1.4 · **Status:** Aprovada · **Última alteração:** 2026-12-05
 
 > **Regra de ouro deste arquivo:** ele descreve o QUÊ e o PORQUÊ. Nenhuma linha
 > aqui pode citar linguagem, biblioteca, classe, função ou estrutura de pasta.
@@ -286,7 +286,7 @@ da descrição, do fornecedor ou de outros dados.
 Todas as despesas de mesma categoria e mesma data que chegarem ao passo 5 da seção 8
 devem ter a mesma condição de viagem. Se houver divergência, todas as despesas desse
 grupo são recusadas, com motivo `VIAGEM_INCONSISTENTE`, sem consumir saldo, até que a
-entrada seja corrigida.
+entrada seja corrigida. Isto vale para todas as categorias, inclusive a hospedagem (D-004): embora cada despesa de hospedagem tenha o seu próprio limite e não divida saldo (RN-003, AMB-017), duas hospedagens da mesma data devem concordar sobre a viagem, porque a ampliação do limite depende dessa condição.
 **Origem:** política do RH, item 6; AMB-007, AMB-008, AMB-009
 **Aceite:**
 - Exemplo sem o campo: nenhuma despesa recebe limite ampliado; `d-014` (61,00) recebe 60,00.
@@ -298,6 +298,7 @@ entrada seja corrigida.
 - `d-011` (café do hotel) sem o campo: limite normal, apesar de "hotel" na descrição e da hospedagem `d-010` no dia anterior.
 - `em_viagem` ausente vale falso; `em_viagem` presente com valor que não seja verdadeiro/falso (texto, número ou `null`): despesa recusada por dados inválidos (RN-012).
 - Uma despesa de alimentação do mesmo dia recusada antes do passo 5 (por exemplo, por falta de nota) não entra no grupo: não gera `VIAGEM_INCONSISTENTE` nas demais.
+- Duas despesas de hospedagem da mesma data, uma com `em_viagem` verdadeiro e outra ausente ou falso: ambas recusadas, `VIAGEM_INCONSISTENTE`, 0,00 cada (D-004). Se as duas concordam (ambas verdadeiras, ou ambas falsas ou ausentes), cada uma é avaliada sozinha contra o seu limite.
 
 ### RN-007 — Competência
 
@@ -543,8 +544,8 @@ Tipos: **U** = unidade de aplicação, **F** = fronteira, **D** = dado ausente.
 
 **Texto original do RH:** "Colaborador em viagem tem limites ampliados em 50%."
 **O que não está claro:** como o saldo compartilhado do dia (60 ou 90) se comporta se uma despesa diz que há viagem e outra, do mesmo dia e categoria, diz que não; e quais despesas formam esse grupo.
-**Decisão:** o grupo é formado pelas despesas de mesma categoria e data que chegaram ao passo 5 da seção 8 (ou seja, ainda elegíveis); se a condição de viagem divergir dentro do grupo, ele é recusado por inteiro com `VIAGEM_INCONSISTENTE` até a entrada ser corrigida.
-**Justificativa:** não há como saber qual declaração está certa, e pagar qualquer uma seria apostar; recusar obriga a corrigir a fonte. Despesas já recusadas por outro motivo não participam do saldo e, portanto, não precisam concordar com ele.
+**Decisão:** o grupo é formado pelas despesas de mesma categoria e data que chegaram ao passo 5 da seção 8 (ou seja, ainda elegíveis), de qualquer categoria, inclusive hospedagem (D-004); se a condição de viagem divergir dentro do grupo, ele é recusado por inteiro com `VIAGEM_INCONSISTENTE` até a entrada ser corrigida.
+**Justificativa:** não há como saber qual declaração está certa, e pagar qualquer uma seria apostar; recusar obriga a corrigir a fonte. Despesas já recusadas por outro motivo não participam do saldo e, portanto, não precisam concordar com ele. Na hospedagem não há saldo compartilhado (AMB-017), mas a regra vale do mesmo modo: o texto da política não faz exceção, e a condição de viagem declarada em duas hospedagens da mesma data que se contradizem tem o mesmo problema de não haver como saber qual está certa.
 **Regra afetada:** RN-006
 
 ### AMB-010 — Que data e quais fronteiras definem a competência (F, D)
@@ -691,6 +692,7 @@ dos valores positivos da entrada, já arredondados, é 1861,84 = 585,43 + 1276,4
 | d-001/d-002 com ordem trocada | d-002 aparece antes de d-001 | d-002 recebe 38,00; d-001 recebe 22,00 | RN-001 |
 | d-001/d-002 em viagem | `em_viagem` verdadeiro em ambas | d-001 recebe 72,50; d-002 recebe 17,50 | RN-006 |
 | d-001/d-002 conflito de viagem | verdadeiro em uma, ausente na outra | Ambas `recusada`, `VIAGEM_INCONSISTENTE` | RN-006 |
+| Hospedagens do mesmo dia em conflito de viagem | duas hospedagens da mesma data, `em_viagem` verdadeiro em uma e ausente na outra | Ambas `recusada`, `VIAGEM_INCONSISTENTE`, 0,00 cada | RN-006, AMB-009 |
 | d-014 em viagem | `em_viagem` verdadeiro | `aprovada_integral`: 61,00 | RN-006 |
 | d-003/d-004 em viagem | `em_viagem` verdadeiro em ambas | d-003 recebe 100,00 (limite 120); d-004 continua recusada por nota | RN-006, RN-005 |
 | d-010 com 2 diárias | `quantidade_diarias = 2` | `aprovada_integral`: 480,00 | RN-003 |
