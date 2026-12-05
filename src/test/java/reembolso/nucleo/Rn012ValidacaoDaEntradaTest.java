@@ -542,4 +542,138 @@ class Rn012ValidacaoDaEntradaTest {
     void processador_exige_politica() {
         assertThrows(NullPointerException.class, () -> new Processador(null));
     }
+
+    // ---- T-010: parte "id" (passo 1b, id repetido) ---------------------------------------------
+    // A integração com o cálculo (saída, saldo, ordem) é conferida quando a passagem A for
+    // consolidada (T-017) e na T-022; aqui vale o contrato do registro de ids.
+
+    private static DespesaBruta comId(int posicao, String id) {
+        return umaDespesa().posicao(posicao).id(texto(id)).build();
+    }
+
+    @Test
+    @Tag("AMB-018")
+    @DisplayName("RN-012: id inédito não é recusado")
+    void rn012_id_inedito_passa() {
+        RegistroDeIds registro = new RegistroDeIds();
+        assertTrue(registro.registrar(comId(1, "d-001")).isEmpty());
+        assertTrue(registro.registrar(comId(2, "d-002")).isEmpty());
+    }
+
+    @Test
+    @Tag("AMB-018")
+    @DisplayName("RN-012: d-006 repetido com conteúdo diferente → segunda DADOS_INVALIDOS citando a posição da primeira")
+    void rn012_id_repetido_segunda_ocorrencia_e_dados_invalidos() {
+        RegistroDeIds registro = new RegistroDeIds();
+        DespesaBruta primeira = umaDespesa().posicao(1).id(texto("d-006")).build();
+        DespesaBruta segunda = umaDespesa().posicao(2).id(texto("d-006"))
+                .categoria("transporte_urbano").valor(numero("10.00")).build();
+        assertTrue(registro.registrar(primeira).isEmpty());
+        Motivo m = registro.registrar(segunda).orElseThrow();
+        assertEquals(Codigo.DADOS_INVALIDOS, m.codigo());
+        assertTrue(m.descricao().contains("posição 2"), m.descricao());
+        assertTrue(m.descricao().contains("posição 1"), m.descricao());
+        assertTrue(m.descricao().contains("d-006"), m.descricao());
+    }
+
+    @Test
+    @Tag("AMB-018")
+    @Tag("D-001")
+    @DisplayName("RN-012/D-001: conteúdo idêntico → DADOS_INVALIDOS e nunca DUPLICATA")
+    void rn012_id_repetido_conteudo_identico_nao_e_duplicata() {
+        RegistroDeIds registro = new RegistroDeIds();
+        registro.registrar(comId(1, "d-006"));
+        Motivo m = registro.registrar(comId(2, "d-006")).orElseThrow();
+        assertEquals(Codigo.DADOS_INVALIDOS, m.codigo());
+    }
+
+    @Test
+    @Tag("AMB-018")
+    @DisplayName("RN-012: três ocorrências → segunda e terceira recusadas, ambas citando a posição da primeira")
+    void rn012_id_repetido_tres_ocorrencias() {
+        RegistroDeIds registro = new RegistroDeIds();
+        assertTrue(registro.registrar(comId(1, "d-006")).isEmpty());
+        Motivo segunda = registro.registrar(comId(2, "d-006")).orElseThrow();
+        Motivo terceira = registro.registrar(comId(3, "d-006")).orElseThrow();
+        assertTrue(segunda.descricao().contains("posição 1"), segunda.descricao());
+        assertTrue(terceira.descricao().contains("posição 3"), terceira.descricao());
+        assertTrue(terceira.descricao().contains("posição 1"),
+                "cita a primeira, não a segunda: " + terceira.descricao());
+        assertEquals(Codigo.DADOS_INVALIDOS, terceira.codigo());
+    }
+
+    @Test
+    @Tag("AMB-018")
+    @Tag("D-001")
+    @DisplayName("RN-012 (d-008, nível do registro): o registro não olha a data; a primeira reserva o id")
+    void rn012_id_repetido_primeira_recusada_por_outro_motivo_continua_reservando() {
+        // O cenário completo (FORA_DA_COMPETENCIA na primeira, aprovado 0,00 na segunda) só
+        // existe com a passagem A integrada (T-013, T-017, T-022).
+        RegistroDeIds registro = new RegistroDeIds();
+        DespesaBruta primeira = umaDespesa().posicao(1).id(texto("d-008"))
+                .data(texto("2026-04-15")).build();
+        DespesaBruta segunda = umaDespesa().posicao(2).id(texto("d-008"))
+                .data(texto("2026-07-07")).build();
+        assertTrue(registro.registrar(primeira).isEmpty());
+        assertEquals(Codigo.DADOS_INVALIDOS, registro.registrar(segunda).orElseThrow().codigo());
+    }
+
+    @Test
+    @Tag("AMB-018")
+    @DisplayName("RN-012: a primeira com outro campo inválido também reserva o id")
+    void rn012_id_repetido_primeira_com_campo_invalido_reserva() {
+        RegistroDeIds registro = new RegistroDeIds();
+        DespesaBruta primeira = umaDespesa().posicao(1).id(texto("d-020")).valor(Bruto.NULO).build();
+        assertTrue(registro.registrar(primeira).isEmpty());
+        assertTrue(registro.registrar(comId(2, "d-020")).isPresent());
+    }
+
+    @Test
+    @Tag("AMB-018")
+    @DisplayName("RN-012: id ausente, null ou que não é texto não reserva nada e não vira repetido")
+    void rn012_id_que_nao_e_texto_nao_reserva() {
+        RegistroDeIds registro = new RegistroDeIds();
+        for (Bruto id : List.of(Bruto.AUSENTE, Bruto.NULO, Bruto.OUTRO, numero("1"), bool(true))) {
+            assertTrue(registro.registrar(umaDespesa().posicao(1).id(id).build()).isEmpty());
+            assertTrue(registro.registrar(umaDespesa().posicao(2).id(id).build()).isEmpty());
+        }
+    }
+
+    @Tag("AMB-018")
+    @ParameterizedTest(name = "ids {0} são distintos")
+    @DisplayName("RN-012: a comparação é exata (caixa e espaços contam); a spec não normaliza o id")
+    @ValueSource(strings = {"D-001|d-001", "d-001 |d-001", " d-001|d-001", "d-001|d-0010"})
+    void rn012_id_comparacao_exata(String par) {
+        String[] ids = par.split("\\|", -1);
+        RegistroDeIds registro = new RegistroDeIds();
+        assertTrue(registro.registrar(comId(1, ids[0])).isEmpty());
+        assertTrue(registro.registrar(comId(2, ids[1])).isEmpty());
+    }
+
+    @Test
+    @Tag("AMB-018")
+    @DisplayName("RN-012: id vazio repetido também é recusado (id é texto qualquer)")
+    void rn012_id_vazio_repetido() {
+        RegistroDeIds registro = new RegistroDeIds();
+        assertTrue(registro.registrar(comId(1, "")).isEmpty());
+        assertTrue(registro.registrar(comId(2, "")).isPresent());
+    }
+
+    @Test
+    @Tag("AMB-018")
+    @DisplayName("RN-012: de ponta a ponta com o leitor real, o item repetido do JSON é detectado pela posição")
+    void rn012_id_repetido_lido_do_json() {
+        String item = "{\"id\":\"%s\",\"data\":\"2026-07-10\",\"categoria\":\"alimentacao\","
+                + "\"valor\":10.00,\"tem_nota_fiscal\":false}";
+        String json = "{\"despesas\":[" + item.formatted("d-006") + "," + item.formatted("d-007") + ","
+                + item.formatted("d-006") + "]}";
+        List<DespesaBruta> itens = LeitorDeEntrada.ler(json.getBytes(StandardCharsets.UTF_8))
+                .despesas().orElseThrow();
+        RegistroDeIds registro = new RegistroDeIds();
+        List<Optional<Motivo>> motivos = itens.stream().map(registro::registrar).toList();
+        assertTrue(motivos.get(0).isEmpty());
+        assertTrue(motivos.get(1).isEmpty());
+        Motivo m = motivos.get(2).orElseThrow();
+        assertTrue(m.descricao().contains("posição 3") && m.descricao().contains("posição 1"), m.descricao());
+    }
 }
