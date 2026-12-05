@@ -301,7 +301,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn008DuplicatasTest`
   - **Commit:** `57e21d8`
 
-- [ ] **T-017** — Passagem A: ordem das etapas e primeiro motivo
+- [x] **T-017** — Passagem A: ordem das etapas e primeiro motivo
   - **Objetivo:** consolidar as etapas das T-009 a T-016 em **uma lista ordenada declarada em um
     só lugar**: cada etapa responde "segue" ou "recusa com este motivo"; a primeira recusa
     encerra a despesa; despesa recusada não consome saldo. A lista usa o `RegistroDeIds` (T-010)
@@ -315,7 +315,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     antes do passo 1; primeira `d-008` fora do período (`FORA_DA_COMPETENCIA`) e segunda de 07/07
     20,00 → segunda `DADOS_INVALIDOS` por `id` repetido, e a recusa da primeira não libera o `id`.
   - **Verificar:** `mvn test -Dtest=OrdemDasRegrasSecao8Test`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `a9ae08d`
 
 ### Passagem B (viagem) e passagem C (limite e saldo)
 
