@@ -126,7 +126,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
 
 ### Validação do arquivo e passagem A (elegibilidade)
 
-- [ ] **T-007** — Validação do arquivo e lista de despesas vazia
+- [x] **T-007** — Validação do arquivo e lista de despesas vazia
   - **Objetivo:** o núcleo valida a estrutura antes de qualquer passo: `colaborador` objeto,
     `colaborador.id` texto, `periodo` objeto com `competencia` (texto `AAAA-MM`, mês 01–12),
     `inicio` e `fim` datas válidas, `inicio` ≤ `fim`, `despesas` lista. Falha → `ErroDeEntrada`
@@ -144,7 +144,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     erro; `despesas: []` → `resultados` vazia, quatro contagens 0, `total_aprovado`,
     `total_recusado` e `total_estornos_ignorados` 0,00.
   - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `a4094bc`
 
 - [ ] **T-008** — Aviso de competência inconsistente
   - **Objetivo:** gerar o aviso `COMPETENCIA_INCONSISTENTE` quando `inicio` ou `fim` estão fora
