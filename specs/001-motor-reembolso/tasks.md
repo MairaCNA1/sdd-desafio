@@ -355,14 +355,15 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Atende:** RN-001, RN-004, RN-006 (alimentação em viagem), AMB-001, AMB-002, AMB-016
     (nenhuma regra por dia da semana ou plantão); seção 8 passo 6.
   - **Depende de:** T-019.
-  - **Concluída quando:** `Rn001AlimentacaoSaldoDiarioTest` e `Rn004ReembolsoParcialTest` passam:
+  - **Concluída quando:** `Rn001AlimentacaoSaldoDiarioTest`, `Rn004ReembolsoParcialTest` e `Rn006ViagemTest` (parte saldo) passam:
     `d-001` (72,50) recebe 60,00 e recusa 12,50; `d-002` do mesmo dia recebe 0,00
     (`SALDO_DIARIO_ESGOTADO`); ordem trocada → 38,00 e 22,00; `d-006` com saldo restante 5,10;
     dia seguinte sem acúmulo; 60,00 integral e 60,01 parcial; `d-014` (61,00) → 60,00 e 1,00;
     `d-012` (sábado/plantão) sem tratamento especial; em viagem `d-001` + `d-002` → 72,50 e
-    17,50; `aprovado + recusado = original`; despesa recusada por `id` repetido (T-010, T-017) não
+    17,50; `d-014` (61,00) com `em_viagem` verdadeiro → 61,00 integral (saldo de 90,00, tabela 7.2);
+    `aprovado + recusado = original`; despesa recusada por `id` repetido (T-010, T-017) não
     consome saldo: a seguinte do mesmo dia recebe o saldo como se ela não existisse.
-  - **Verificar:** `mvn test -Dtest=Rn001AlimentacaoSaldoDiarioTest,Rn004ReembolsoParcialTest`
+  - **Verificar:** `mvn test -Dtest=Rn001AlimentacaoSaldoDiarioTest,Rn004ReembolsoParcialTest,Rn006ViagemTest`
   - **Commit:** `<hash preenchido depois>`
 
 - [ ] **T-021** — Saldo diário de transporte urbano
