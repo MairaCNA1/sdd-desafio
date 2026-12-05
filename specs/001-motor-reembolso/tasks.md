@@ -405,7 +405,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn013IntegridadeDoResultadoTest`
   - **Commit:** `411b373`
 
-- [ ] **T-023** — Ordem das regras de ponta a ponta no núcleo
+- [x] **T-023** — Ordem das regras de ponta a ponta no núcleo
   - **Objetivo:** fechar o teste transversal da seção 8 com as três passagens ligadas.
   - **Atende:** seção 8 (todos os passos), AMB-015, AMB-019; RN-005, RN-008, RN-006, RN-012.
   - **Depende de:** T-022.
@@ -413,7 +413,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     recusada, não 80,00); recusadas não consomem saldo; viagem verificada no grupo inteiro antes de
     consumir saldo; primeiro impedimento define o motivo; `id` repetido antes de tudo.
   - **Verificar:** `mvn test -Dtest=OrdemDasRegrasSecao8Test`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `60c979b`
 
 ## Fase 4 — Escritor, CLI e exemplo oficial
 
@@ -572,7 +572,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | AMB-012 Variações de categoria | T-014 | `Rn009CategoriasTest` | `bc72d0f` |
 | AMB-013 Estornos | T-012 | `Rn010EstornosTest` | `ec1ac30` |
 | AMB-014 Arredondamento | T-004, T-012 | `Rn011ArredondamentoTest` | `5ef6d59`, `ec1ac30` |
-| AMB-015 Ordem entre regras | T-017, T-023 | `OrdemDasRegrasSecao8Test` | |
+| AMB-015 Ordem entre regras | T-017, T-023 | `OrdemDasRegrasSecao8Test` | `a9ae08d`, `60c979b` |
 | AMB-016 Dia da semana e plantão | T-020 | `Rn001AlimentacaoSaldoDiarioTest` (`d-012`) | `c04bf7e` |
 | AMB-017 Hospedagem por despesa | T-019 | `Rn003HospedagemPorDiariaTest` | `59d434a` |
 | AMB-018 Entrada inválida e `id` repetido | T-006, T-007, T-010, T-017, T-022 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest` | `aac4437`, `a4094bc`, `8f7da37`, `a9ae08d`, `411b373` |
