@@ -158,7 +158,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn007CompetenciaTest`
   - **Commit:** `7b2e22b`
 
-- [ ] **T-009** — Passo 1a: campos e tipos da despesa
+- [x] **T-009** — Passo 1a: campos e tipos da despesa
   - **Objetivo:** primeira etapa da lista ordenada da passagem A (declarada em um só lugar,
     DT-001). Obrigatórios (`id`, `data`, `categoria`, `valor`, `tem_nota_fiscal`) ausentes ou
     `null`, tipos errados, `data` inválida → `DADOS_INVALIDOS`. Opcionais: ausente usa padrão
@@ -177,7 +177,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `DADOS_INVALIDOS`; `2` vale; `5`, `2.0` e `null` em alimentação ignorados; item de lista que
     é número ou texto → `DADOS_INVALIDOS` mantendo sua posição.
   - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest+Rn003HospedagemPorDiariaTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `b1a2560`
 
 - [ ] **T-010** — Passo 1b: `id` repetido
   - **Objetivo:** registro de `id` já vistos; a primeira ocorrência reserva o `id` mesmo se for
