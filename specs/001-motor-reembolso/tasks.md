@@ -430,7 +430,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=EscritorDeSaidaTest`
   - **Commit:** `3a142b2`
 
-- [ ] **T-025** — CLI: argumentos e uso incorreto
+- [x] **T-025** — CLI: argumentos e uso incorreto
   - **Objetivo:** classe da CLI que recebe os argumentos e **devolve um inteiro** (testável sem
     nova JVM; `main` só chama e sai). Contrato `calcular --input despesas.json --output
     resultado.json`. Argumento faltando, desconhecido ou comando diferente de `calcular` →
@@ -441,7 +441,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `--output`, opção desconhecida e comando inexistente → código 2 e mensagem em `stderr`; nada
     criado em disco.
   - **Verificar:** `mvn test -Dtest=CliTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `6476004`
 
 - [ ] **T-026** — CLI: leitor + núcleo + escritor e códigos de saída
   - **Objetivo:** ligar os quatro blocos: ler, calcular, serializar e só então gravar. Código 0
