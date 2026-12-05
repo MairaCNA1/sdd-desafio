@@ -1,6 +1,6 @@
 # Tasks — Motor de Cálculo de Reembolso
 
-**Base:** `spec.md` 1.3 (Aprovada) · `plan.md` 1.3 · `DECISIONS.md` (D-001, D-002, D-003) · **Criado em:** 2026-12-04
+**Base:** `spec.md` 1.4 (Aprovada) · `plan.md` 1.3 · `DECISIONS.md` (D-001 a D-004) · **Criado em:** 2026-12-04
 
 > Cada task é pequena o bastante para virar **um commit**. Se você não consegue
 > descrever o critério de aceite como "o teste X passa", a task está grande demais.
@@ -573,6 +573,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | AMB-021 Campos opcionais | T-009 | `Rn012ValidacaoDaEntradaTest` | |
 | AMB-022 Número de tamanho extremo (D-003) | T-006 (ajuste), T-011, T-012, T-022 | `LeitorDeEntradaTest`, `Rn012ValidacaoDaEntradaTest`, `Rn010EstornosTest`, `Rn013...` | |
 | D-003 (limites de tamanho dos números) | T-011, T-012, T-022 | `LeitorDeEntradaTest`, `Rn012...`, `Rn010...`, `Rn013...` | |
+| D-004 (consistência de viagem também na hospedagem) | T-018 | `Rn006ViagemTest` (`rn006_hospedagem_tambem`) | `6185206` |
 | D-001 (NF antes de duplicata; `id` repetido) | T-010, T-016, T-017 | `Rn008...`, `Rn012...`, `OrdemDasRegrasSecao8Test` | |
 | D-002 PD-1 (valor ilegível) | T-011 | `Rn012ValidacaoDaEntradaTest` | |
 | D-002 PD-2 (opcionais) | T-005, T-009 | `Rn012...`, `LeitorDeEntradaTest` | |
