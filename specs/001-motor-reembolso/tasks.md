@@ -179,7 +179,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest+Rn003HospedagemPorDiariaTest`
   - **Commit:** `b1a2560`
 
-- [ ] **T-010** — Passo 1b: `id` repetido
+- [x] **T-010** — Passo 1b: `id` repetido
   - **Objetivo:** registro de `id` já vistos; a primeira ocorrência reserva o `id` mesmo se for
     recusada por outro motivo; ocorrências seguintes → `DADOS_INVALIDOS`, descrição cita a posição
     da primeira, qualquer que seja o conteúdo, e não consomem saldo.
@@ -197,7 +197,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     saldo → T-020 e T-021; uma entrada de saída por ocorrência, em ordem, e aprovado 0,00 da
     segunda `d-008` → T-022.
   - **Verificar:** `mvn test -Dtest=Rn012ValidacaoDaEntradaTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `8f7da37`
 
 - [ ] **T-011** — Passo 1c: valor ilegível e valor zero
   - **Objetivo:** `valor` ausente, `null` ou não numérico → `DADOS_INVALIDOS` com `valor_original`
