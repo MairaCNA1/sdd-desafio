@@ -262,7 +262,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=Rn007CompetenciaTest`
   - **Commit:** `2a6dbf6`
 
-- [ ] **T-014** — Passo 2b: categorias
+- [x] **T-014** — Passo 2b: categorias
   - **Objetivo:** normalizar a categoria por caixa e aceitar só `alimentacao`,
     `transporte_urbano`, `hospedagem`; as demais → `CATEGORIA_NAO_REEMBOLSAVEL`.
   - **Atende:** RN-009, AMB-012.
@@ -271,7 +271,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     `d-014` (`ALIMENTACAO`) aceita como alimentação; `Alimentacao` aceita; `alimentação` e
     `alimentacao ` (espaço) recusadas.
   - **Verificar:** `mvn test -Dtest=Rn009CategoriasTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `bc72d0f`
 
 - [ ] **T-015** — Passo 3: nota fiscal
   - **Objetivo:** exigir nota quando o valor original arredondado é estritamente maior que
@@ -543,7 +543,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | RN-006 Viagem | T-018, T-019, T-020, T-021 | `Rn006ViagemTest` | |
 | RN-007 Competência | T-008 (aviso), T-013 (data) | `Rn007CompetenciaTest` | |
 | RN-008 Duplicatas | T-016 | `Rn008DuplicatasTest` | |
-| RN-009 Categorias | T-014 | `Rn009CategoriasTest` | |
+| RN-009 Categorias | T-014 | `Rn009CategoriasTest` | `bc72d0f` |
 | RN-010 Estornos | T-012 | `Rn010EstornosTest` | |
 | RN-011 Arredondamento | T-004, T-006, T-011, T-012 | `Rn011ArredondamentoTest` | |
 | RN-012 Validação da entrada | T-005, T-006, T-007, T-009, T-010, T-011, T-017, T-022, T-026 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest`, `CliTest` | |
@@ -560,7 +560,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | AMB-007, AMB-008, AMB-009 Viagem, ampliação, conflito | T-018, T-019 | `Rn006ViagemTest` | |
 | AMB-010 Data e fronteiras da competência | T-007, T-008, T-013 | `Rn007CompetenciaTest` | |
 | AMB-011 Duplicata | T-016 | `Rn008DuplicatasTest` | |
-| AMB-012 Variações de categoria | T-014 | `Rn009CategoriasTest` | |
+| AMB-012 Variações de categoria | T-014 | `Rn009CategoriasTest` | `bc72d0f` |
 | AMB-013 Estornos | T-012 | `Rn010EstornosTest` | |
 | AMB-014 Arredondamento | T-004, T-012 | `Rn011ArredondamentoTest` | |
 | AMB-015 Ordem entre regras | T-017, T-023 | `OrdemDasRegrasSecao8Test` | |
