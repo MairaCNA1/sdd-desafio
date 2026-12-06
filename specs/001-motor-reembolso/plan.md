@@ -27,7 +27,7 @@
 
 **Versões:** as das bibliotecas e dos plugins serão fixadas na primeira task de configuração do build, usando versões estáveis compatíveis com Java 21. Este plano não as fixa porque não as verifiquei.
 
-**Comandos previstos** (a confirmar quando o build existir): `mvn test` roda os testes; `mvn package` gera `target/motor-reembolso.jar`; `java -jar target/motor-reembolso.jar calcular --input despesas.json --output resultado.json` executa.
+**Comandos** (verificados na T-030): `mvn test` roda os testes; `mvn clean verify` (ou `mvn package`) gera `target/motor-reembolso.jar`; `java -jar target/motor-reembolso.jar calcular --input despesas.json --output resultado.json` executa.
 
 ## 2. Arquitetura
 

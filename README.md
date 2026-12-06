@@ -1,101 +1,125 @@
-# Desafio Prático — Spec Driven Development
+# Motor de reembolso de despesas corporativas
 
-Aula bônus de SDD, fechando a trilha:
+CLI em Java que lê um JSON de despesas de um colaborador e grava um JSON com o valor reembolsável e
+a justificativa de cada despesa. Projeto do **Desafio Prático de SDD** (Spec Driven Development): o
+que o sistema faz está na spec, e o código segue a spec, não o contrário.
 
-`AI Fluency` → `Claude 101` → `Claude Code 101` → `Building with the Claude API` → `Claude Code in Action` → `Módulo SDD` → **Desafio**
+> O enunciado do desafio, a rubrica e o FAQ continuam no repositório:
+> [`DESAFIO.md`](DESAFIO.md), [`RUBRICA.md`](RUBRICA.md) e [`FAQ.md`](FAQ.md).
 
-**Individual · 2 dias · Claude Code**
+## Requisitos
 
----
+- **Java 21** (JDK). Confirme com `java -version`.
+- **Maven 3.9.x**, rodando com o JDK 21. Confirme com `mvn -v` (a linha *Java version* deve ser 21).
 
-## Comece por aqui
+Se o seu `JAVA_HOME` aponta para outra versão, aponte-o para um JDK 21 só na sessão do terminal
+antes de rodar o Maven (por exemplo, `export JAVA_HOME=/caminho/do/jdk-21` no Git Bash).
 
-1. **[`DESAFIO.md`](DESAFIO.md)** — o enunciado. Leia inteiro antes de escrever qualquer coisa.
-2. **[`RUBRICA.md`](RUBRICA.md)** — como você é avaliado. É pública de propósito; leia antes de começar.
-3. **[`exemplos/despesas-exemplo.json`](exemplos/despesas-exemplo.json)** — a entrada de referência. Não é decoração: percorra item por item antes de escrever a spec.
-4. **[`FAQ.md`](FAQ.md)** — travou? Comece por aqui. **O instrutor está fora durante o desafio**, então o FAQ é o canal de suporte.
-
----
-
-## Como participar
-
-**1. Faça um fork deste repositório.** Ele precisa ser público, ou você não conseguirá compartilhar depois.
-
-**2. Clone o seu fork e prepare a estrutura de trabalho:**
+## Compilar, testar e gerar o jar
 
 ```bash
-git clone https://github.com/<seu-usuario>/sdd-desafio.git
-cd sdd-desafio
-cp template/CLAUDE.md .
-cp -r template/specs .
-cp -r template/docs .
-git add -A && git commit -m "chore: estrutura inicial a partir do template"
+mvn clean verify
 ```
 
-<details>
-<summary>PowerShell</summary>
+Compila, roda todos os testes (JUnit 5) e gera o jar único, com as dependências, em
+`target/motor-reembolso.jar`. `mvn package` faz o mesmo.
 
-```powershell
-git clone https://github.com/<seu-usuario>/sdd-desafio.git
-cd sdd-desafio
-Copy-Item template\CLAUDE.md .
-Copy-Item template\specs . -Recurse
-Copy-Item template\docs . -Recurse
-git add -A; git commit -m "chore: estrutura inicial a partir do template"
-```
-</details>
+Outras formas de rodar os testes:
 
-Os arquivos em `template/` são esqueletos com as perguntas que cada documento precisa responder. Deixe a pasta `template/` onde está — ela serve de referência.
-
-**3. Trabalhe no seu fork**, seguindo as três regras do jogo descritas no [`DESAFIO.md`](DESAFIO.md):
-
-- Nenhum commit sem task
-- Explicação no chat que não está na spec é bug de spec
-- Interações exportadas (`/export`) e commitadas em `docs/sessions/`
-
-**4. No Dia 2, às 10h**, você recebe uma mudança de requisito pelo canal da turma. Ela é obrigatória e vale 20 pontos. Chegue nesse momento com o sistema base funcionando e testado.
-
-> Durante os dois dias o instrutor está de férias e não responde mensagens. Dúvida de processo: [`FAQ.md`](FAQ.md). Dúvida sobre o que a política do RH significa não tem resposta — decidir isso é o exercício.
-
-**5. Entregue** enviando o link do seu fork no formulário. Prazo: **Dia 2, 18h**.
-
----
-
-## O que o seu fork precisa conter ao final
-
-```
-seu-fork/
-├── CLAUDE.md                     # convenções do projeto para o agente
-├── README.md                     # como rodar e como testar o SEU projeto
-├── specs/
-│   └── 001-motor-reembolso/
-│       ├── spec.md               # o QUÊ e o PORQUÊ
-│       ├── plan.md               # o COMO
-│       ├── tasks.md              # T-001..T-0NN, com critério de aceite
-│       └── DECISIONS.md          # log de mudanças de spec
-├── src/
-├── tests/
-└── docs/
-    ├── sessions/                 # exports das suas conversas com o Claude
-    └── RELATORIO.md              # o relatório final
+```bash
+mvn test                              # a suíte inteira
+mvn test -Dgroups=RN-005              # só os testes de uma regra de negócio (RN-001 a RN-013)
+mvn test -Dtest=ExemploOficialTest    # uma classe
 ```
 
-Sobre o `README.md`: substitua este arquivo pelo README do **seu** projeto — como rodar, como testar, o que você construiu. Um README que não permite rodar o projeto custa pontos.
+Cada teste de regra carrega `@Tag("RN-0NN")` (e `@Tag("AMB-0NN")` quando cobre uma ambiguidade
+decidida na spec); por isso `-Dgroups=RN-0NN` roda só os testes daquela regra.
 
----
+## Rodar
 
-## Antes de começar, confirme que o `/export` funciona
+```bash
+java -jar target/motor-reembolso.jar calcular --input exemplos/despesas-exemplo.json --output resultado.json
+```
 
-Abra o Claude Code, troque duas mensagens, rode `/export` e confirme que o arquivo foi gerado.
+- `calcular` é o único comando. `--input` e `--output` são obrigatórios, em qualquer ordem, e cada um
+  vale uma vez. Não existe a forma `--input=arquivo`.
+- `--output` não pode ser o mesmo arquivo de `--input`: a entrada nunca é alterada.
+- A saída é gravada só se o cálculo termina inteiro; um arquivo de saída que já existe é
+  sobrescrito, e nada é gravado em caso de erro de entrada.
+- Caminhos com espaço funcionam (use aspas no terminal).
 
-Faça isso **agora**, não no Dia 2. Sem `docs/sessions/`, o critério de relatório vale zero — e já aconteceu de gente que fez tudo certo descobrir no último dia que não tinha registro nenhum do trabalho.
+### Códigos de saída
 
-Exporte ao final de **cada** sessão, nomeando `docs/sessions/01-descricao-curta.md`, `02-...`, e assim por diante.
+| Código | Quando |
+|---|---|
+| `0` | Sucesso, inclusive com despesas recusadas e com a lista `despesas` vazia (são resultado, não erro). |
+| `1` | Entrada inexistente, ilegível ou inválida no nível do arquivo (JSON malformado, chave repetida, `colaborador` ou `periodo` inválidos, `competencia` inválida, `inicio` depois de `fim`, `despesas` ausente). Mensagem em `stderr`; nenhum arquivo de saída é criado. |
+| `2` | Uso incorreto: comando ou opção desconhecida, opção faltando ou repetida, valor faltando, `--output` igual a `--input`. Mensagem e linha de uso em `stderr`. |
+| `3` | Erro ao gravar a saída (por exemplo, diretório de saída inexistente) ou erro interno inesperado. Mensagem curta em `stderr`, sem pilha de chamadas. |
 
----
+As mensagens de `stderr` usam a codificação padrão do terminal; em consoles Windows com outra página
+de código os acentos podem aparecer trocados. Os arquivos de entrada e de saída são sempre UTF-8.
 
-## O resumo em um parágrafo
+## Formato
 
-Você vai receber uma política de reembolso escrita por um RH, com a redação ruim que uma política de RH real tem. Ela é ambígua em vários pontos, e você não tem acesso a ninguém para tirar dúvida. O trabalho não é implementar — é **especificar**: encontrar cada ambiguidade, decidir explicitamente, justificar e registrar. O produto funcionando vale **10 dos 100 pontos**. Os outros 90 estão na spec, na rastreabilidade `spec → tasks → commits → testes`, na resposta à mudança de requisito do Dia 2 e no relatório.
+**Entrada** (`exemplos/despesas-exemplo.json` é a referência): `colaborador.id` (texto),
+`periodo` (`competencia` no formato `AAAA-MM`, `inicio` e `fim` em `AAAA-MM-DD`) e a lista
+`despesas`, cada uma com `id`, `data`, `categoria`, `valor`, `tem_nota_fiscal` e, opcionalmente,
+`descricao`, `fornecedor`, `em_viagem` e `quantidade_diarias`.
 
-Isso é deliberado. Um projeto que roda perfeitamente com spec fraca tira nota baixa; um projeto com bug conhecido, spec impecável e trilha limpa tira nota alta.
+**Saída** (seção 4.2 da spec): `colaborador`, `periodo`, `avisos`, `resultados` e `totais`, nessa
+ordem. Cada item de `resultados` traz `id`, `data`, `categoria`, `valor_original`, `valor_aprovado`,
+`valor_recusado`, `status` (`aprovada_integral`, `aprovada_parcial` ou `recusada`), `em_viagem`,
+`limite_aplicado` e `motivos` (vazia se integral; senão, exatamente um motivo com `codigo` e
+`descricao`). Há um resultado por despesa da entrada, na mesma ordem, inclusive para despesas
+inválidas e `id` repetidos.
+
+Formatação do JSON de saída: UTF-8, indentação de dois espaços, quebra de linha `\n` e uma quebra
+no fim do arquivo; valores monetários sempre com duas casas (`60.00`, `0.00`, nunca `60`); campos que
+a spec manda nulos saem `null`. A mesma entrada gera sempre o mesmo arquivo, byte a byte.
+
+## A política em uma tabela
+
+| Categoria | Limite por dia | Em viagem (×1,5) | Observação |
+|---|---|---|---|
+| `alimentacao` | 60,00 (saldo diário compartilhado) | 90,00 | |
+| `transporte_urbano` | 80,00 (saldo diário compartilhado) | 120,00 | |
+| `hospedagem` | 250,00 por diária, por despesa | 375,00 por diária | `quantidade_diarias` (padrão 1) |
+| outras (por exemplo `coworking`) | não reembolsável | | `CATEGORIA_NAO_REEMBOLSAVEL` |
+
+Despesa acima de 100,00 exige nota fiscal. Os detalhes (arredondamento, duplicatas, estornos,
+competência, ordem das regras) estão na spec; este README não é fonte de regra de negócio.
+
+## Resultado do exemplo oficial
+
+Para `exemplos/despesas-exemplo.json`: 14 despesas, 3 aprovadas integralmente, 4 parcialmente e 7
+recusadas; `total_aprovado` 585.43, `total_recusado` 1276.41 e `total_estornos_ignorados` -45.00.
+O resultado esperado de cada despesa, escrito à mão a partir da tabela 7.1 da spec, está em
+`src/test/resources/exemplo-oficial-esperado.json` e é conferido por `ExemploOficialTest`.
+
+## Como o projeto foi construído (SDD)
+
+| Documento | Papel |
+|---|---|
+| [`specs/001-motor-reembolso/spec.md`](specs/001-motor-reembolso/spec.md) | **O quê** (versão 1.4, aprovada): regras RN-001 a RN-013, ambiguidades AMB-001 a AMB-022, tabelas de casos 7.1 e 7.2. |
+| [`specs/001-motor-reembolso/plan.md`](specs/001-motor-reembolso/plan.md) | **Como**: arquitetura e decisões técnicas (DT-001 a DT-012). |
+| [`specs/001-motor-reembolso/tasks.md`](specs/001-motor-reembolso/tasks.md) | **Em que ordem**: T-001 a T-030, cada uma com critério de aceite, hash do commit e a matriz de cobertura RN → task → teste → commit. |
+| [`specs/001-motor-reembolso/DECISIONS.md`](specs/001-motor-reembolso/DECISIONS.md) | Log de decisões que mudaram a spec (D-001 a D-004). |
+| [`CLAUDE.md`](CLAUDE.md) | Convenções lidas pelo Claude Code no início de cada sessão. |
+
+A cadeia é **RN → task → commit → teste**: cada commit cita a task (`feat(T-003): ...`), cada teste
+leva a tag da regra e o nome começa pelo ID dela. A tabela 7.2 da spec tem um teste por linha, em
+`Tabela72VariacoesTest` (mapeamento no fim do `tasks.md`).
+
+## Estrutura do código
+
+```
+src/main/java/reembolso/
+├── Main.java, Cli.java, Argumentos.java   # linha de comando e códigos de saída
+├── entrada/                               # leitor do JSON (Jackson em modo token), erro de arquivo
+├── nucleo/                                # regras de negócio, sem JSON nem arquivo
+└── saida/                                 # escritor do JSON (JsonGenerator)
+src/test/java/reembolso/                   # testes por regra, tabela 7.2, exemplo oficial, CLI
+exemplos/despesas-exemplo.json             # entrada oficial de referência
+docs/                                      # sessões exportadas e relatório do desafio
+```

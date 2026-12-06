@@ -15,10 +15,10 @@ for escrito antes do código, pode haver dois commits da mesma task (`test(T-0NN
 
 **Campos de cada task:** *Objetivo* (o que entrega) · *Atende* (RN, AMB e decisões da spec) ·
 *Depende de* · *Concluída quando* (critério de aceite: o teste que passa) · *Verificar*
-(comando; todos **previstos** até existir o `pom.xml`, T-001) · *Commit*.
+(comando; verificados com o `pom.xml` desde a T-001 e conferidos na T-030) · *Commit*.
 
 **Convenções válidas para todas as tasks** (não repetidas em cada uma):
-- Nenhuma task cria regra de negócio: o que vale é a spec 1.2. Se o código pedir algo que a spec
+- Nenhuma task cria regra de negócio: o que vale é a spec vigente (1.4). Se o código pedir algo que a spec
   não diz, parar e avisar (é bug de spec; corrigir a spec primeiro e registrar no `DECISIONS.md`).
 - Todo teste de regra leva `@Tag("RN-0NN")` (e `@Tag("AMB-0NN")` quando cobre ambiguidade) e nome
   que começa pelo ID da regra (`rn005_d004_...`), conforme `plan.md`, seção 6.

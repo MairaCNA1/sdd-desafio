@@ -1,9 +1,7 @@
 # CLAUDE.md
 
 > Este arquivo é lido pelo Claude Code no início de toda sessão. É onde moram as
-> convenções que você não quer repetir em todo prompt.
-> Substitua os `<...>` e apague o que não usar. Mantenha curto — CLAUDE.md longo
-> é CLAUDE.md ignorado.
+> convenções que você não quer repetir em todo prompt. Mantenha curto.
 
 ## O projeto
 
@@ -35,19 +33,19 @@ Se o que eu pedi não está coberto por nenhuma task, me avise em vez de impleme
 ## Stack e comandos
 
 - Linguagem e build: Java 21, Maven 3.9.11.
-- Bibliotecas: Jackson (`jackson-databind`) para JSON, JUnit 5 para testes. Versões a fixar na
-  primeira task de build (ver `plan.md`, seção 1).
+- Bibliotecas: Jackson (`jackson-databind` 2.19.4) para JSON, JUnit 5 (5.12.2) para testes;
+  versões fixadas no `pom.xml`.
 - Interface: CLI `calcular --input despesas.json --output resultado.json`
-  (pacote base `reembolso`; artefato previsto `motor-reembolso.jar`).
+  (pacote base `reembolso`; artefato `target/motor-reembolso.jar`, jar único com as dependências).
 - Códigos de saída da CLI: 0 sucesso, 1 entrada inválida, 2 uso incorreto, 3 erro de gravação
   ou interno (`plan.md`, DT-007).
 
-**Comandos PREVISTOS — ainda não executáveis.** Não existe `pom.xml`; não os rode nem os
-invente como se funcionassem até a task de build criá-lo. Depois disso, remova este aviso.
+**Comandos verificados** (T-030; rodados com Java 21 e Maven 3.9.11, no Windows). O Maven precisa
+rodar com JDK 21: confira `mvn -v`.
 
-- Build/empacotar (previsto): `mvn package`
-- Testes (previsto): `mvn test`; por regra: `mvn test -Dgroups=RN-005`
-- Rodar (previsto): `java -jar target/motor-reembolso.jar calcular --input despesas.json --output resultado.json`
+- Build, testes e jar: `mvn clean verify` (ou `mvn package`); gera `target/motor-reembolso.jar`
+- Testes: `mvn test`; por regra: `mvn test -Dgroups=RN-005`; uma classe: `mvn test -Dtest=CliTest`
+- Rodar: `java -jar target/motor-reembolso.jar calcular --input exemplos/despesas-exemplo.json --output resultado.json`
 - Lint/format: nenhum definido; não adicionar ferramenta sem task.
 
 ## Fonte da verdade e rastreabilidade
