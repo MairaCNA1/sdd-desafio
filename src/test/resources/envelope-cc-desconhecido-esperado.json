@@ -1,0 +1,21 @@
+{
+  "_origem": "Escrito à mão a partir da tabela 7.3.3 da spec 2.0. Nunca gerado pelo programa. As descrições dos motivos e dos avisos não fazem parte do contrato e não são comparadas.",
+  "colaborador": { "id": "c-1103" },
+  "periodo": { "competencia": "2026-07", "inicio": "2026-07-01", "fim": "2026-07-31" },
+  "avisos": [ { "codigo": "CENTRO_CUSTO_SEM_POLITICA" } ],
+  "resultados": [
+    { "id": "f-001", "data": "2026-07-16", "categoria": "alimentacao", "valor_original": 58.00, "valor_aprovado": 58.00, "valor_recusado": 0.00, "status": "aprovada_integral", "em_viagem": false, "limite_aplicado": 60.00, "motivos": [] },
+    { "id": "f-002", "data": "2026-07-17", "categoria": "hospedagem", "valor_original": 310.00, "valor_aprovado": 250.00, "valor_recusado": 60.00, "status": "aprovada_parcial", "em_viagem": false, "limite_aplicado": 250.00, "motivos": [ { "codigo": "LIMITE_EXCEDIDO" } ] },
+    { "id": "f-003", "data": "2026-07-17", "categoria": "representacao", "valor_original": 190.00, "valor_aprovado": 0.00, "valor_recusado": 190.00, "status": "recusada", "em_viagem": false, "limite_aplicado": null, "motivos": [ { "codigo": "CATEGORIA_NAO_REEMBOLSAVEL" } ] },
+    { "id": "f-004", "data": "2026-07-21", "categoria": "transporte_urbano", "valor_original": 65.76, "moeda": "USD", "valor_na_moeda": 12.00, "taxa_cambio": 5.48, "data_cotacao": "2026-07-21", "valor_aprovado": 65.76, "valor_recusado": 0.00, "status": "aprovada_integral", "em_viagem": false, "limite_aplicado": 80.00, "motivos": [] }
+  ],
+  "totais": {
+    "quantidade_despesas": 4,
+    "aprovadas_integralmente": 2,
+    "aprovadas_parcialmente": 1,
+    "recusadas": 1,
+    "total_aprovado": 373.76,
+    "total_recusado": 250.00,
+    "total_estornos_ignorados": 0.00
+  }
+}

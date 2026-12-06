@@ -47,13 +47,13 @@ class ModeloTest {
 
     @Test
     @Tag("RN-013")
-    @DisplayName("Codigo: exatamente os códigos da seção 4.2 da spec + COMPETENCIA_INCONSISTENTE")
+    @DisplayName("Codigo: exatamente os códigos da seção 4.2 da spec 2.0 (D-005, D-006)")
     void codigo_tem_exatamente_os_codigos_da_spec() {
         String[] esperados = {
             "DADOS_INVALIDOS", "VALOR_NEGATIVO", "FORA_DA_COMPETENCIA",
             "CATEGORIA_NAO_REEMBOLSAVEL", "NOTA_FISCAL_AUSENTE", "DUPLICATA",
             "VIAGEM_INCONSISTENTE", "SALDO_DIARIO_ESGOTADO", "LIMITE_EXCEDIDO",
-            "COMPETENCIA_INCONSISTENTE"
+            "COMPETENCIA_INCONSISTENTE", "COTACAO_INDISPONIVEL", "CENTRO_CUSTO_SEM_POLITICA"
         };
         String[] atuais = Arrays.stream(Codigo.values()).map(Enum::name).toArray(String[]::new);
         assertArrayEquals(esperados, atuais);

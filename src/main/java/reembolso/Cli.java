@@ -9,9 +9,12 @@ import java.util.function.Function;
 import reembolso.entrada.EntradaBruta;
 import reembolso.entrada.ErroDeEntrada;
 import reembolso.entrada.LeitorDeEntrada;
-import reembolso.nucleo.Politica;
+import reembolso.entrada.LeitorDeCambio;
+import reembolso.entrada.LeitorDePolitica;
+import reembolso.nucleo.PoliticaDeReembolso;
 import reembolso.nucleo.Processador;
 import reembolso.nucleo.ResultadoGeral;
+import reembolso.nucleo.TabelaDeCambio;
 import reembolso.saida.EscritorDeSaida;
 
 /**
@@ -23,10 +26,12 @@ import reembolso.saida.EscritorDeSaida;
  * <ul>
  *   <li>0: sucesso, inclusive com despesas recusadas e com lista de despesas vazia (são resultado,
  *       não erro);
- *   <li>1: entrada inexistente, ilegível ou inválida no nível do arquivo (RN-012): mensagem em
+ *   <li>1: entrada, política ({@code --politica}) ou câmbio ({@code --cambio}) inexistente, ilegível
+ *       ou inválido no nível do arquivo (RN-012, AMB-036): mensagem em
  *       {@code stderr} e nenhum arquivo de saída criado;
  *   <li>2: uso incorreto (argumento faltando, desconhecido ou repetido, comando diferente de
- *       {@code calcular}, ou {@code --output} igual a {@code --input}): mensagem e uso em
+ *       {@code calcular}, ou {@code --output} igual a {@code --input}, {@code --politica} ou
+ *       {@code --cambio}): mensagem e uso em
  *       {@code stderr}, nada tocado em disco;
  *   <li>3: erro ao gravar a saída (por exemplo, diretório inexistente) ou erro interno inesperado:
  *       mensagem curta em {@code stderr}, sem pilha de chamadas.
@@ -46,11 +51,13 @@ public final class Cli {
     private Cli() {}
 
     public static int executar(String[] args, PrintStream err) {
-        Processador processador = new Processador(Politica.v3());
-        return executar(args, err, processador::processar);
+        return executar(args, err, null);
     }
 
-    /** Variante com o cálculo injetado, para testar o erro interno inesperado. */
+    /**
+     * Variante com o cálculo injetado, para testar o erro interno inesperado; com {@code calculo}
+     * nulo, usa o {@link Processador} montado com a política e o câmbio dos argumentos.
+     */
     static int executar(String[] args, PrintStream err, Function<EntradaBruta, ResultadoGeral> calculo) {
         Objects.requireNonNull(err, "err");
         Argumentos argumentos;
@@ -59,14 +66,26 @@ public final class Cli {
         } catch (Argumentos.UsoIncorreto e) {
             return usoIncorreto(err, e.getMessage());
         }
-        if (mesmoArquivo(argumentos.entrada(), argumentos.saida())) {
-            return usoIncorreto(err, "--output não pode ser o mesmo arquivo de --input: a entrada nunca é alterada.");
+        for (Path protegido : new Path[] {argumentos.entrada(), argumentos.politica(), argumentos.cambio()}) {
+            if (protegido != null && mesmoArquivo(protegido, argumentos.saida())) {
+                return usoIncorreto(err, "--output não pode ser o mesmo arquivo de "
+                        + (protegido == argumentos.entrada() ? "--input"
+                                : protegido == argumentos.politica() ? "--politica" : "--cambio")
+                        + ": os arquivos lidos nunca são alterados.");
+            }
         }
 
         byte[] saida;
         try {
+            // Política e câmbio são lidos antes de examinar qualquer despesa (AMB-036).
+            PoliticaDeReembolso politica = argumentos.politica() == null
+                    ? PoliticaDeReembolso.v3() : LeitorDePolitica.ler(argumentos.politica());
+            TabelaDeCambio tabela = argumentos.cambio() == null
+                    ? TabelaDeCambio.vazia() : LeitorDeCambio.ler(argumentos.cambio());
             EntradaBruta bruta = LeitorDeEntrada.ler(argumentos.entrada());
-            saida = EscritorDeSaida.serializar(calculo.apply(bruta));
+            Function<EntradaBruta, ResultadoGeral> efetivo =
+                    calculo != null ? calculo : Processador.de(politica, tabela)::processar;
+            saida = EscritorDeSaida.serializar(efetivo.apply(bruta));
         } catch (ErroDeEntrada e) {
             err.println("Erro na entrada: " + e.getMessage());
             return ENTRADA_INVALIDA;

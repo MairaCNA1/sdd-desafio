@@ -11,6 +11,7 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.util.Objects;
 import reembolso.nucleo.Aviso;
+import reembolso.nucleo.Cambio;
 import reembolso.nucleo.Dinheiro;
 import reembolso.nucleo.Motivo;
 import reembolso.nucleo.ResultadoDespesa;
@@ -83,6 +84,7 @@ public final class EscritorDeSaida {
         texto(g, "data", d.data() == null ? null : d.data().toString());
         texto(g, "categoria", d.categoria());
         dinheiro(g, "valor_original", d.valorOriginal());
+        escrever(g, d.cambio());
         dinheiro(g, "valor_aprovado", d.valorAprovado());
         dinheiro(g, "valor_recusado", d.valorRecusado());
         g.writeStringField("status", d.status().texto());
@@ -101,6 +103,27 @@ public final class EscritorDeSaida {
         }
         g.writeEndArray();
         g.writeEndObject();
+    }
+
+    /**
+     * Os quatro campos de câmbio, logo depois de {@code valor_original}, só em despesa de moeda
+     * estrangeira (RN-015, AMB-035). Em BRL ({@code cambio} nulo) nada é escrito, e a saída fica
+     * idêntica à da versão 1.4. A taxa sai como está no arquivo de câmbio, sem arredondar.
+     */
+    private static void escrever(JsonGenerator g, Cambio cambio) throws IOException {
+        if (cambio == null) {
+            return;
+        }
+        g.writeStringField("moeda", cambio.moeda());
+        dinheiro(g, "valor_na_moeda", cambio.valorNaMoeda());
+        if (cambio.taxa() == null) {
+            g.writeNullField("taxa_cambio");
+            g.writeNullField("data_cotacao");
+        } else {
+            g.writeFieldName("taxa_cambio");
+            g.writeNumber(cambio.taxa());
+            g.writeStringField("data_cotacao", cambio.dataCotacao().toString());
+        }
     }
 
     private static void escrever(JsonGenerator g, Totais t) throws IOException {

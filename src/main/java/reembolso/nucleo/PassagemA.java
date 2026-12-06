@@ -7,7 +7,7 @@ import java.util.Optional;
 import reembolso.entrada.DespesaBruta;
 
 /**
- * Passagem A: elegibilidade (spec 1.4, seção 8, passos 1 a 4; AMB-015, AMB-019, D-001; plan.md,
+ * Passagem A: elegibilidade (spec 2.0, seção 8, passos 1 a 4; AMB-015, AMB-019, D-001; plan.md,
  * DT-001; T-017).
  *
  * <p>Percorre as despesas na ordem do arquivo. Para cada uma aplica as etapas da lista declarada
@@ -52,10 +52,17 @@ final class PassagemA {
 
     private final Periodo periodo;
     private final Politica politica;
+    private final TabelaDeCambio cambio;
 
+    /** Sem tabela de câmbio: só despesas em BRL são calculadas (RN-015). */
     PassagemA(Periodo periodo, Politica politica) {
+        this(periodo, politica, TabelaDeCambio.vazia());
+    }
+
+    PassagemA(Periodo periodo, Politica politica, TabelaDeCambio cambio) {
         this.periodo = Objects.requireNonNull(periodo, "periodo");
         this.politica = Objects.requireNonNull(politica, "politica");
+        this.cambio = Objects.requireNonNull(cambio, "cambio");
     }
 
     /** Uma avaliação por despesa, na mesma ordem e com o mesmo tamanho da lista recebida. */
@@ -90,9 +97,10 @@ final class PassagemA {
                 /* 1b */ a -> ids.registrar(a.bruta),
                 /* 1a */ a -> a.seguir(ValidacaoDeCampos.validar(a.bruta)),
                 /* 1c */ a -> a.seguir(ValidacaoDoValor.validar(a.despesa)),
+                /* 1c' conversão (RN-015) */ a -> a.seguir(ValidacaoDeConversao.validar(a.despesa, cambio)),
                 /* 1d */ a -> a.seguir(ValidacaoDeEstorno.validar(a.despesa)),
                 /* 2a */ a -> a.seguir(ValidacaoDeCompetencia.validar(a.despesa, periodo)),
-                /* 2b */ a -> a.seguir(ValidacaoDeCategoria.validar(a.despesa)),
+                /* 2b */ a -> a.seguir(ValidacaoDeCategoria.validar(a.despesa, politica)),
                 /* 3  */ a -> a.seguir(ValidacaoDeNotaFiscal.validar(a.despesa, politica)),
                 /* 4  */ a -> duplicatas.registrar(a.despesa));
     }

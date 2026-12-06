@@ -1,0 +1,27 @@
+{
+  "_origem": "Escrito à mão a partir da tabela 7.3.2 da spec 2.0. Nunca gerado pelo programa. As descrições dos motivos não fazem parte do contrato e não são comparadas. Campos de câmbio (moeda, valor_na_moeda, taxa_cambio, data_cotacao) só onde a tabela tem 'Câmbio na saída'.",
+  "colaborador": { "id": "c-0912" },
+  "periodo": { "competencia": "2026-07", "inicio": "2026-07-01", "fim": "2026-07-31" },
+  "avisos": [],
+  "resultados": [
+    { "id": "e-001", "data": "2026-07-13", "categoria": "representacao", "valor_original": 340.00, "valor_aprovado": 300.00, "valor_recusado": 40.00, "status": "aprovada_parcial", "em_viagem": false, "limite_aplicado": 300.00, "motivos": [ { "codigo": "LIMITE_EXCEDIDO" } ] },
+    { "id": "e-002", "data": "2026-07-14", "categoria": "alimentacao", "valor_original": 130.46, "moeda": "EUR", "valor_na_moeda": 22.00, "taxa_cambio": 5.93, "data_cotacao": "2026-07-14", "valor_aprovado": 90.00, "valor_recusado": 40.46, "status": "aprovada_parcial", "em_viagem": false, "limite_aplicado": 90.00, "motivos": [ { "codigo": "LIMITE_EXCEDIDO" } ] },
+    { "id": "e-003", "data": "2026-07-15", "categoria": "alimentacao", "valor_original": 85.26, "moeda": "EUR", "valor_na_moeda": 14.50, "taxa_cambio": 5.88, "data_cotacao": "2026-07-15", "valor_aprovado": 85.26, "valor_recusado": 0.00, "status": "aprovada_integral", "em_viagem": false, "limite_aplicado": 90.00, "motivos": [] },
+    { "id": "e-004", "data": "2026-07-18", "categoria": "alimentacao", "valor_original": 178.80, "moeda": "EUR", "valor_na_moeda": 30.00, "taxa_cambio": 5.96, "data_cotacao": "2026-07-17", "valor_aprovado": 90.00, "valor_recusado": 88.80, "status": "aprovada_parcial", "em_viagem": false, "limite_aplicado": 90.00, "motivos": [ { "codigo": "LIMITE_EXCEDIDO" } ] },
+    { "id": "e-005", "data": "2026-07-20", "categoria": "transporte_urbano", "valor_original": 220.00, "moeda": "USD", "valor_na_moeda": 40.00, "taxa_cambio": 5.50, "data_cotacao": "2026-07-20", "valor_aprovado": 0.00, "valor_recusado": 220.00, "status": "recusada", "em_viagem": false, "limite_aplicado": null, "motivos": [ { "codigo": "NOTA_FISCAL_AUSENTE" } ] },
+    { "id": "e-006", "data": "2026-07-21", "categoria": "representacao", "valor_original": null, "moeda": "GBP", "valor_na_moeda": 55.00, "taxa_cambio": null, "data_cotacao": null, "valor_aprovado": 0.00, "valor_recusado": 0.00, "status": "recusada", "em_viagem": false, "limite_aplicado": null, "motivos": [ { "codigo": "COTACAO_INDISPONIVEL" } ] },
+    { "id": "e-007", "data": "2026-07-22", "categoria": "hospedagem", "valor_original": 1200.00, "valor_aprovado": 400.00, "valor_recusado": 800.00, "status": "aprovada_parcial", "em_viagem": false, "limite_aplicado": 400.00, "motivos": [ { "codigo": "LIMITE_EXCEDIDO" } ] },
+    { "id": "e-008", "data": "2026-07-23", "categoria": "alimentacao", "valor_original": 95.00, "valor_aprovado": 90.00, "valor_recusado": 5.00, "status": "aprovada_parcial", "em_viagem": false, "limite_aplicado": 90.00, "motivos": [ { "codigo": "LIMITE_EXCEDIDO" } ] },
+    { "id": "e-009", "data": "2026-07-24", "categoria": "coworking", "valor_original": 120.00, "valor_aprovado": 0.00, "valor_recusado": 120.00, "status": "recusada", "em_viagem": false, "limite_aplicado": null, "motivos": [ { "codigo": "CATEGORIA_NAO_REEMBOLSAVEL" } ] },
+    { "id": "e-010", "data": "2026-07-27", "categoria": "alimentacao", "valor_original": 88.00, "valor_aprovado": 88.00, "valor_recusado": 0.00, "status": "aprovada_integral", "em_viagem": false, "limite_aplicado": 90.00, "motivos": [] }
+  ],
+  "totais": {
+    "quantidade_despesas": 10,
+    "aprovadas_integralmente": 2,
+    "aprovadas_parcialmente": 5,
+    "recusadas": 3,
+    "total_aprovado": 1143.26,
+    "total_recusado": 1314.26,
+    "total_estornos_ignorados": 0.00
+  }
+}

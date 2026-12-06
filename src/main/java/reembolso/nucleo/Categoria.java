@@ -4,8 +4,9 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Categorias reembolsáveis e seus nomes na entrada (spec 1.4, RN-009, AMB-012; T-014). Os nomes
- * ficam só aqui: nenhuma outra classe repete o texto de uma categoria.
+ * As três categorias da política v3 e seus nomes (spec 1.4, RN-009, AMB-012; T-014). Desde a
+ * spec 2.0 o conjunto de categorias reembolsáveis vem da {@link Politica} aplicada (RN-014); este
+ * enum é só o rótulo das três categorias da v3 e a normalização de caixa.
  *
  * <p>A comparação ignora diferenças de maiúsculas e minúsculas e nenhuma outra normalização é
  * feita: acento, espaço no fim e variações de escrita tornam a categoria desconhecida. A caixa é

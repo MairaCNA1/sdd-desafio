@@ -6,7 +6,7 @@ import reembolso.entrada.Bruto;
 import reembolso.entrada.DespesaBruta;
 
 /**
- * Passo 1a: campos e tipos válidos de uma despesa (spec 1.4, seção 8, passo 1; RN-012, RN-003;
+ * Passo 1a: campos e tipos válidos de uma despesa (spec 2.0, seção 8, passo 1; RN-012, RN-003;
  * T-009). Nunca lança exceção por dado ruim: despesa inválida vira {@link ResultadoDaValidacao.Invalida}
  * com código {@code DADOS_INVALIDOS}.
  *
@@ -93,9 +93,27 @@ final class ValidacaoDeCampos {
             }
         }
 
+        String moeda = moeda(b.moeda()).orElse(null);
+        if (moeda == null) {
+            return invalida(b, "moeda", TextosDeMotivo.ESPERADO_MOEDA, b.moeda());
+        }
+
         return new ResultadoDaValidacao.Valida(new Despesa(
                 b.posicao(), id.valor(), data, categoria, valor.valor(), temNota.valor(),
-                emViagem, quantidadeDiarias, descricao, fornecedor));
+                emViagem, quantidadeDiarias, descricao, fornecedor, moeda, null));
+    }
+
+    /**
+     * A moeda em maiúsculas: ausente vale BRL; presente, só texto de exatamente três letras ASCII
+     * (RN-012, RN-015, AMB-029). Vazio se inválida (inclusive {@code null}, número e texto com outro tamanho).
+     */
+    static java.util.Optional<String> moeda(Bruto bruto) {
+        return switch (bruto) {
+            case Bruto.Ausente a -> java.util.Optional.of(Despesa.BRL);
+            case Bruto.Texto t when t.valor().matches("[A-Za-z]{3}") ->
+                    java.util.Optional.of(t.valor().toUpperCase(java.util.Locale.ROOT));
+            default -> java.util.Optional.empty();
+        };
     }
 
     private static ResultadoDaValidacao invalida(DespesaBruta b, String campo, String esperado, Bruto encontrado) {

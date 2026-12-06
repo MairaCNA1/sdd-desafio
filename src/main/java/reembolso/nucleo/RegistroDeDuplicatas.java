@@ -1,5 +1,6 @@
 package reembolso.nucleo;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,7 +24,7 @@ import java.util.Optional;
 final class RegistroDeDuplicatas {
 
     /** O valor entra como texto em escala 2, para comparar por valor e nunca por escala. */
-    private record Chave(LocalDate data, String categoria, String fornecedor, String descricao, String valor) {}
+    private record Chave(LocalDate data, String categoria, String fornecedor, String descricao, String moeda, String valor) {}
 
     private record Preservada(String id, int posicao) {}
 
@@ -34,12 +35,15 @@ final class RegistroDeDuplicatas {
      * chave; senão reserva a chave para esta despesa e devolve vazio.
      */
     Optional<Motivo> registrar(Despesa despesa) {
+        // A duplicata compara a moeda e o valor NA MOEDA da despesa (RN-008, AMB-034).
+        BigDecimal valorDaChave = despesa.cambio() == null ? despesa.valor() : despesa.cambio().valorNaMoeda();
         Chave chave = new Chave(
                 despesa.data(),
                 Categoria.normalizar(despesa.categoria()),
                 despesa.fornecedor(),
                 despesa.descricao(),
-                Dinheiro.arredondar(despesa.valor()).toPlainString());
+                despesa.moeda(),
+                Dinheiro.arredondar(valorDaChave).toPlainString());
         Preservada anterior = preservadas.putIfAbsent(chave, new Preservada(despesa.id(), despesa.posicao()));
         if (anterior == null) {
             return Optional.empty();

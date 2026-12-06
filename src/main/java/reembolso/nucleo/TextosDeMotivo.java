@@ -25,6 +25,7 @@ final class TextosDeMotivo {
     static final String ESPERADO_DATA_VALIDA = "data válida no formato AAAA-MM-DD";
     static final String ESPERADO_NUMERO = "número";
     static final String ESPERADO_BOOLEANO = "verdadeiro ou falso";
+    static final String ESPERADO_MOEDA = "texto de exatamente três letras (por exemplo BRL, USD, EUR)";
     static final String ESPERADO_DIARIAS =
             "inteiro positivo escrito como número inteiro (sem parte decimal nem expoente)";
 
@@ -50,6 +51,18 @@ final class TextosDeMotivo {
                 + " (encontrado número " + Formatos.numero(valorLido) + ").";
     }
 
+    /** COTACAO_INDISPONIVEL: sem cotação da moeda na data nem antes dela (passo 1, RN-015). */
+    static String cotacaoIndisponivel(int posicao, String moeda, LocalDate data) {
+        return despesa(posicao) + "não há cotação de " + moeda + " no arquivo de câmbio em " + data
+                + " nem em data anterior; a despesa não pode ser convertida para reais.";
+    }
+
+    /** DADOS_INVALIDOS: o valor convertido para reais é zero (passo 1, RN-015). */
+    static String conversaoZero(int posicao, BigDecimal valorNaMoeda, String moeda, BigDecimal taxa) {
+        return despesa(posicao) + "campo 'valor' inválido; " + valorNaMoeda.toPlainString() + " " + moeda
+                + " na taxa " + taxa.toPlainString() + " vale zero reais depois de arredondado a duas casas.";
+    }
+
     /** VALOR_NEGATIVO: estorno (passo 1d). */
     static String estorno(int posicao, BigDecimal valorDoEstorno) {
         return despesa(posicao) + "estorno de " + Formatos.numero(valorDoEstorno)
@@ -63,10 +76,13 @@ final class TextosDeMotivo {
     }
 
     /** CATEGORIA_NAO_REEMBOLSAVEL (passo 2b). */
-    static String categoriaNaoReembolsavel(int posicao, String categoria) {
-        return despesa(posicao) + "categoria '" + categoria + "' não é reembolsável; as categorias aceitas são "
-                + Categoria.ALIMENTACAO.nome() + ", " + Categoria.TRANSPORTE_URBANO.nome() + " e "
-                + Categoria.HOSPEDAGEM.nome() + ".";
+    static String categoriaNaoReembolsavel(int posicao, String categoria, Politica politica) {
+        String aceitas = politica.regras().entrySet().stream()
+                .filter(e -> e.getValue().reembolsavel())
+                .map(java.util.Map.Entry::getKey)
+                .collect(Collectors.joining(", "));
+        return despesa(posicao) + "categoria '" + categoria
+                + "' não é reembolsável na política aplicada; as categorias aceitas são " + aceitas + ".";
     }
 
     /** NOTA_FISCAL_AUSENTE (passo 3). */
@@ -110,6 +126,14 @@ final class TextosDeMotivo {
     static String saldoEsgotado(Despesa despesa, BigDecimal tetoDoDia) {
         return despesa(despesa.posicao()) + "o saldo diário de " + despesa.categoria() + " em " + despesa.data()
                 + " (" + tetoDoDia.toPlainString() + ") já foi totalmente consumido por despesas anteriores.";
+    }
+
+    /** Aviso CENTRO_CUSTO_SEM_POLITICA (RN-014): a política padrão foi usada. */
+    static String centroSemPolitica(Bruto centroCusto) {
+        String situacao = centroCusto instanceof Bruto.Texto t && !t.valor().isEmpty()
+                ? "o centro de custo '" + t.valor() + "' não está cadastrado no arquivo de política"
+                : "o centro de custo não foi informado (ou não é um texto não vazio)";
+        return "Política padrão aplicada: " + situacao + ".";
     }
 
     /** Aviso COMPETENCIA_INCONSISTENTE (RN-007). */

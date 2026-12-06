@@ -1,0 +1,31 @@
+{
+  "_origem": "Escrito à mão a partir da tabela 7.3.1 da spec 2.0 (exemplo oficial com --politica politica-v4.json, sem câmbio). Nunca gerado pelo programa. As descrições dos motivos não fazem parte do contrato e não são comparadas.",
+  "colaborador": { "id": "c-0417" },
+  "periodo": { "competencia": "2026-07", "inicio": "2026-07-01", "fim": "2026-07-31" },
+  "avisos": [],
+  "resultados": [
+    { "id": "d-001", "data": "2026-07-03", "categoria": "alimentacao", "valor_original": 72.50, "valor_aprovado": 72.50, "valor_recusado": 0.00, "status": "aprovada_integral", "em_viagem": false, "limite_aplicado": 75.00, "motivos": [] },
+    { "id": "d-002", "data": "2026-07-03", "categoria": "alimentacao", "valor_original": 38.00, "valor_aprovado": 2.50, "valor_recusado": 35.50, "status": "aprovada_parcial", "em_viagem": false, "limite_aplicado": 75.00, "motivos": [ { "codigo": "LIMITE_EXCEDIDO" } ] },
+    { "id": "d-003", "data": "2026-07-06", "categoria": "transporte_urbano", "valor_original": 100.00, "valor_aprovado": 80.00, "valor_recusado": 20.00, "status": "aprovada_parcial", "em_viagem": false, "limite_aplicado": 80.00, "motivos": [ { "codigo": "LIMITE_EXCEDIDO" } ] },
+    { "id": "d-004", "data": "2026-07-06", "categoria": "transporte_urbano", "valor_original": 100.01, "valor_aprovado": 0.00, "valor_recusado": 100.01, "status": "recusada", "em_viagem": false, "limite_aplicado": null, "motivos": [ { "codigo": "NOTA_FISCAL_AUSENTE" } ] },
+    { "id": "d-005", "data": "2026-07-07", "categoria": "coworking", "valor_original": 89.00, "valor_aprovado": 0.00, "valor_recusado": 89.00, "status": "recusada", "em_viagem": false, "limite_aplicado": null, "motivos": [ { "codigo": "CATEGORIA_NAO_REEMBOLSAVEL" } ] },
+    { "id": "d-006", "data": "2026-07-09", "categoria": "alimentacao", "valor_original": 54.90, "valor_aprovado": 54.90, "valor_recusado": 0.00, "status": "aprovada_integral", "em_viagem": false, "limite_aplicado": 75.00, "motivos": [] },
+    { "id": "d-007", "data": "2026-07-09", "categoria": "alimentacao", "valor_original": 54.90, "valor_aprovado": 0.00, "valor_recusado": 54.90, "status": "recusada", "em_viagem": false, "limite_aplicado": null, "motivos": [ { "codigo": "DUPLICATA" } ] },
+    { "id": "d-008", "data": "2026-04-15", "categoria": "alimentacao", "valor_original": 41.00, "valor_aprovado": 0.00, "valor_recusado": 41.00, "status": "recusada", "em_viagem": false, "limite_aplicado": null, "motivos": [ { "codigo": "FORA_DA_COMPETENCIA" } ] },
+    { "id": "d-009", "data": "2026-07-11", "categoria": "transporte_urbano", "valor_original": -45.00, "valor_aprovado": 0.00, "valor_recusado": 0.00, "status": "recusada", "em_viagem": false, "limite_aplicado": null, "motivos": [ { "codigo": "VALOR_NEGATIVO" } ] },
+    { "id": "d-010", "data": "2026-07-14", "categoria": "hospedagem", "valor_original": 480.00, "valor_aprovado": 0.00, "valor_recusado": 480.00, "status": "recusada", "em_viagem": false, "limite_aplicado": null, "motivos": [ { "codigo": "CATEGORIA_NAO_REEMBOLSAVEL" } ] },
+    { "id": "d-011", "data": "2026-07-15", "categoria": "alimentacao", "valor_original": 33.33, "valor_aprovado": 33.33, "valor_recusado": 0.00, "status": "aprovada_integral", "em_viagem": false, "limite_aplicado": 75.00, "motivos": [] },
+    { "id": "d-012", "data": "2026-07-18", "categoria": "alimentacao", "valor_original": 47.20, "valor_aprovado": 47.20, "valor_recusado": 0.00, "status": "aprovada_integral", "em_viagem": false, "limite_aplicado": 75.00, "motivos": [] },
+    { "id": "d-013", "data": "2026-07-22", "categoria": "hospedagem", "valor_original": 690.00, "valor_aprovado": 0.00, "valor_recusado": 690.00, "status": "recusada", "em_viagem": false, "limite_aplicado": null, "motivos": [ { "codigo": "CATEGORIA_NAO_REEMBOLSAVEL" } ] },
+    { "id": "d-014", "data": "2026-07-31", "categoria": "alimentacao", "valor_original": 61.00, "valor_aprovado": 61.00, "valor_recusado": 0.00, "status": "aprovada_integral", "em_viagem": false, "limite_aplicado": 75.00, "motivos": [] }
+  ],
+  "totais": {
+    "quantidade_despesas": 14,
+    "aprovadas_integralmente": 5,
+    "aprovadas_parcialmente": 2,
+    "recusadas": 7,
+    "total_aprovado": 351.43,
+    "total_recusado": 1510.41,
+    "total_estornos_ignorados": -45.00
+  }
+}

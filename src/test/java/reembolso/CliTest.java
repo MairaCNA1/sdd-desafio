@@ -28,7 +28,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Tag("DT-007")
 class CliTest {
 
-    private static final String USO = "Uso: java -jar motor-reembolso.jar calcular --input despesas.json --output resultado.json";
+    private static final String USO = "Uso: java -jar motor-reembolso.jar calcular --input despesas.json --output resultado.json"
+            + " [--politica politica.json] [--cambio cambio.json]";
 
     @TempDir
     Path pasta;

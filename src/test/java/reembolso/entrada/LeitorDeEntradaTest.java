@@ -196,20 +196,37 @@ class LeitorDeEntradaTest {
     }
 
     @Test
-    @DisplayName("D-002 (2): colaborador.nome e centro_custo de qualquer tipo não têm efeito")
-    void nome_e_centro_de_custo_nao_tem_efeito() {
+    @DisplayName("D-002 (2), alterada pela D-005: colaborador.nome de qualquer tipo não tem efeito")
+    void nome_nao_tem_efeito() {
         String base = "\"periodo\":{\"competencia\":\"2026-07\",\"inicio\":\"2026-07-01\","
                 + "\"fim\":\"2026-07-31\"},\"despesas\":[{\"id\":\"d-1\"}]";
         EntradaBruta sem = ler("{\"colaborador\":{\"id\":\"c-1\"}," + base + "}");
         for (String extras : new String[] {
-            "\"nome\":\"Marina\",\"centro_custo\":\"CC-1\"",
-            "\"nome\":null,\"centro_custo\":null",
-            "\"nome\":123,\"centro_custo\":true",
-            "\"nome\":{\"a\":1},\"centro_custo\":[1]"
+            "\"nome\":\"Marina\"", "\"nome\":null", "\"nome\":123", "\"nome\":{\"a\":1}"
         }) {
             EntradaBruta com = ler("{\"colaborador\":{\"id\":\"c-1\"," + extras + "}," + base + "}");
             assertEquals(sem, com, extras);
         }
+    }
+
+    @Test
+    @Tag("RN-014")
+    @Tag("AMB-023")
+    @Tag("AMB-024")
+    @DisplayName("RN-014: o leitor entrega colaborador.centro_custo bruto (ausente, nulo, texto, outro)")
+    void centro_de_custo_bruto() {
+        String base = "\"periodo\":{\"competencia\":\"2026-07\",\"inicio\":\"2026-07-01\","
+                + "\"fim\":\"2026-07-31\"},\"despesas\":[]";
+        assertEquals(Bruto.AUSENTE, ler("{\"colaborador\":{\"id\":\"c-1\"}," + base + "}").centroCusto());
+        assertEquals(Bruto.NULO, ler("{\"colaborador\":{\"id\":\"c-1\",\"centro_custo\":null}," + base + "}").centroCusto());
+        assertEquals(new Bruto.Texto("CC-1"),
+                ler("{\"colaborador\":{\"id\":\"c-1\",\"centro_custo\":\"CC-1\"}," + base + "}").centroCusto());
+        assertEquals(new Bruto.Texto(""),
+                ler("{\"colaborador\":{\"id\":\"c-1\",\"centro_custo\":\"\"}," + base + "}").centroCusto());
+        assertEquals(new Bruto.Numero(new BigDecimal("7"), true),
+                ler("{\"colaborador\":{\"id\":\"c-1\",\"centro_custo\":7}," + base + "}").centroCusto());
+        assertEquals(Bruto.OUTRO, ler("{\"colaborador\":{\"id\":\"c-1\",\"centro_custo\":[1]}," + base + "}").centroCusto());
+        assertEquals(Bruto.AUSENTE, ler("{\"colaborador\":\"c-1\"," + base + "}").centroCusto());
     }
 
     // ---- Texto ---------------------------------------------------------------------------

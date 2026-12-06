@@ -266,6 +266,8 @@ class PropriedadesGeraisTest {
         assertEquals(java.util.Set.of(Status.values()), status);
         java.util.Set<Codigo> esperados = new java.util.HashSet<>(List.of(Codigo.values()));
         esperados.remove(Codigo.COMPETENCIA_INCONSISTENTE); // é aviso, não motivo
+        esperados.remove(Codigo.CENTRO_CUSTO_SEM_POLITICA); // é aviso, não motivo (spec 2.0)
+        esperados.remove(Codigo.COTACAO_INDISPONIVEL); // o gerador do Desafio 1 só usa BRL; coberto na T-036
         assertEquals(esperados, codigos);
     }
 }

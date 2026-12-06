@@ -5,20 +5,19 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Passagem C: limite e saldo (spec 1.4, seção 8, passos 5 segunda metade e 6; RN-001, RN-003,
- * RN-004, RN-006; plan.md, DT-001; T-019, T-020).
+ * Passagem C: limite e saldo (spec 2.0, seção 8, passos 5 segunda metade e 6; RN-001, RN-003,
+ * RN-004, RN-006, RN-016; plan.md, DT-001, DT-013; T-019, T-020, T-031).
  *
  * <p>Percorre, na ordem do arquivo, o resultado da passagem B. As despesas já recusadas passam
  * intactas ({@link Desfecho.JaRecusada}) e nunca tocam em saldo. Cada despesa elegível é decidida
- * pela categoria:
+ * pela {@link Periodicidade} da regra da sua categoria na {@link Politica} (limites vêm dela):
  *
  * <ul>
- *   <li>hospedagem: despesa a despesa contra o seu teto, sem saldo compartilhado
+ *   <li>{@code DIARIA} (hospedagem): despesa a despesa contra o seu teto, sem saldo compartilhado
  *       ({@link ReembolsoDeHospedagem}, T-019);
- *   <li>alimentação: saldo diário compartilhado por data, no teto de 60,00 (90,00 em viagem), com
- *       aprovação parcial e {@code SALDO_DIARIO_ESGOTADO} ({@link SaldoDiario}, T-020);
- *   <li>transporte urbano: o mesmo mecanismo, com o seu teto de 80,00 (120,00 em viagem); o saldo é
- *       por (categoria, data), então fica independente do de alimentação (T-021).
+ *   <li>{@code DIA} (alimentação, transporte urbano, representação e outras): saldo diário
+ *       compartilhado por (categoria, data), com aprovação parcial e {@code SALDO_DIARIO_ESGOTADO}
+ *       ({@link SaldoDiario}, T-020, T-021); o saldo de uma categoria é independente do de outra.
  * </ul>
  *
  * <p>Os saldos nascem a cada chamada de {@link #avaliar}: a mesma instância pode ser reutilizada e
@@ -46,11 +45,11 @@ final class PassagemC {
     }
 
     private Decisao decidir(Despesa despesa, SaldoDiario saldo) {
-        Categoria categoria = Categoria.de(despesa.categoria())
+        RegraDeCategoria regra = politica.regra(despesa.categoria())
                 .orElseThrow(() -> new IllegalArgumentException("categoria fora da política: " + despesa.categoria()));
-        return switch (categoria) {
-            case HOSPEDAGEM -> ReembolsoDeHospedagem.aplicar(despesa, politica);
-            case ALIMENTACAO, TRANSPORTE_URBANO -> saldo.aplicar(despesa, LimiteDaDespesa.de(despesa, politica));
+        return switch (regra.periodicidade()) {
+            case DIARIA -> ReembolsoDeHospedagem.aplicar(despesa, politica);
+            case DIA -> saldo.aplicar(despesa, LimiteDaDespesa.de(despesa, politica));
         };
     }
 }

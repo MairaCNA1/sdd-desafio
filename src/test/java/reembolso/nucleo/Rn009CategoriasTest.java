@@ -162,4 +162,58 @@ class Rn009CategoriasTest {
         }
         assertEquals(List.of("d-005"), recusadas);
     }
+
+    // ---- T-031: categorias vindas da política (spec 2.0, RN-009, AMB-026) --------------------------
+
+    @Test
+    @Tag("AMB-026")
+    @DisplayName("AMB-026: hospedagem de 690,00 sem nota em CC-ENG-PLATAFORMA: passo 2 antes da nota, sem limite_aplicado")
+    void amb026_limite_zero_antes_da_nota_fiscal() {
+        Politica eng = PoliticaDeReembolsoTest.v4().doCentro("CC-ENG-PLATAFORMA").orElseThrow();
+        DespesaBruta sem = umaDespesa().id(texto("h-1")).categoria("hospedagem")
+                .valor(DespesaBrutaDeTeste.numero("690.00")).temNotaFiscal(DespesaBrutaDeTeste.bool(false)).build();
+        DespesaBruta com = umaDespesa().posicao(2).id(texto("h-2")).categoria("hospedagem")
+                .valor(DespesaBrutaDeTeste.numero("100.00")).temNotaFiscal(DespesaBrutaDeTeste.bool(true)).build();
+        List<Desfecho> r = ElegivelDeTeste.desfechos(eng, List.of(sem, com));
+        for (Desfecho d : r) {
+            var recusada = assertInstanceOf(Desfecho.JaRecusada.class, d).recusada();
+            assertEquals(Codigo.CATEGORIA_NAO_REEMBOLSAVEL, recusada.motivo().codigo());
+        }
+        List<ResultadoDespesa> montados = MontadorDeResultado.montar(List.of(sem, com), r);
+        assertEquals(null, montados.get(0).limiteAplicado());
+        assertEquals(null, montados.get(1).limiteAplicado());
+    }
+
+    @Test
+    @Tag("RN-014")
+    @Tag("AMB-026")
+    @DisplayName("RN-009 (2.0): categoria declarada com limite 0,00 é CATEGORIA_NAO_REEMBOLSAVEL no passo 2b")
+    void rn009_limite_zero_nao_reembolsavel() {
+        Politica eng = PoliticaDeReembolsoTest.v4().doCentro("CC-ENG-PLATAFORMA").orElseThrow();
+        Motivo m = recusa(ValidacaoDeCategoria.validar(despesa("hospedagem"), eng));
+        assertEquals(Codigo.CATEGORIA_NAO_REEMBOLSAVEL, m.codigo());
+        assertInstanceOf(ResultadoDaValidacao.Valida.class, ValidacaoDeCategoria.validar(despesa("alimentacao"), eng));
+    }
+
+    @Test
+    @Tag("RN-014")
+    @Tag("RN-016")
+    @DisplayName("RN-009 (2.0): representacao é aceita só na política que a declara; a caixa é ignorada")
+    void rn009_representacao_depende_da_politica() {
+        Politica comercial = PoliticaDeReembolsoTest.v4().doCentro("CC-COMERCIAL").orElseThrow();
+        assertInstanceOf(ResultadoDaValidacao.Valida.class,
+                ValidacaoDeCategoria.validar(despesa("Representacao"), comercial));
+        assertEquals(Codigo.CATEGORIA_NAO_REEMBOLSAVEL,
+                recusa(ValidacaoDeCategoria.validar(despesa("representacao"), Politica.v3())).codigo());
+    }
+
+    @Test
+    @Tag("RN-014")
+    @DisplayName("RN-009 (2.0): a descrição lista só as categorias aceitas pela política aplicada")
+    void rn009_descricao_lista_as_aceitas() {
+        Politica eng = PoliticaDeReembolsoTest.v4().doCentro("CC-ENG-PLATAFORMA").orElseThrow();
+        String descricao = recusa(ValidacaoDeCategoria.validar(despesa("hospedagem"), eng)).descricao();
+        assertTrue(descricao.contains("alimentacao") && descricao.contains("transporte_urbano"), descricao);
+        assertTrue(descricao.indexOf("hospedagem", descricao.indexOf("aceitas")) < 0, descricao);
+    }
 }

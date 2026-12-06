@@ -9,7 +9,7 @@ import reembolso.entrada.Bruto;
 import reembolso.entrada.DespesaBruta;
 
 /**
- * Passo 7: registro (spec 1.4, seção 8, passo 7; seção 4.2; RN-013, RN-004, AMB-019; T-022). Monta um
+ * Passo 7: registro (spec 2.0, seção 8, passo 7; seção 4.2; RN-013, RN-004, AMB-019; T-022). Monta um
  * {@link ResultadoDespesa} por despesa, na posição original, e calcula as contagens e os totais.
  *
  * <ul>
@@ -55,16 +55,30 @@ final class MontadorDeResultado {
         return new ResultadoDespesa(
                 d.posicao(), d.id(), d.data(), d.categoria(), d.valor(),
                 decisao.valorAprovado(), decisao.valorRecusado(), decisao.status(),
-                d.emViagem(), decisao.limiteAplicado(), decisao.motivo().stream().toList());
+                d.emViagem(), decisao.limiteAplicado(), decisao.motivo().stream().toList(), d.cambio());
     }
 
     private static ResultadoDespesa deRecusa(AvaliacaoDaDespesa.Recusada recusada) {
         DespesaBruta b = recusada.bruta();
-        ValoresDeRecusa valores = ValoresDeRecusa.de(b.valor());
+        Optional<String> estrangeira = ValidacaoDeCampos.moeda(b.moeda()).filter(m -> !Despesa.BRL.equals(m));
+        Despesa convertida = recusada.lida().filter(l -> l.cambio() != null).orElse(null);
+        ValoresDeRecusa valores = estrangeira.isEmpty()
+                ? ValoresDeRecusa.de(b.valor())
+                : convertida != null ? ValoresDeRecusa.deReais(convertida.valor()) : ValoresDeRecusa.semConversao();
         return new ResultadoDespesa(
                 b.posicao(), textoOuNulo(b.id()), dataOuNula(b.data()), categoriaOuNula(b.categoria()),
                 valores.valorOriginal(), valores.valorAprovado(), valores.valorRecusado(), Status.RECUSADA,
-                emViagemOuNulo(b.emViagem()), null, List.of(recusada.motivo()));
+                emViagemOuNulo(b.emViagem()), null, List.of(recusada.motivo()),
+                estrangeira.isEmpty() ? null : cambioDaRecusa(estrangeira.get(), b, convertida));
+    }
+
+    /** Campos de câmbio de uma despesa de moeda estrangeira recusada (AMB-035). */
+    private static Cambio cambioDaRecusa(String moeda, DespesaBruta b, Despesa convertida) {
+        if (convertida != null) {
+            return convertida.cambio();
+        }
+        BigDecimal valorNaMoeda = b.valor() instanceof Bruto.Numero n ? Dinheiro.arredondar(n.valor()) : null;
+        return new Cambio(moeda, valorNaMoeda, null, null);
     }
 
     private static String textoOuNulo(Bruto bruto) {

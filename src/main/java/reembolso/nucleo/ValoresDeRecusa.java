@@ -28,6 +28,19 @@ record ValoresDeRecusa(BigDecimal valorOriginal, BigDecimal valorAprovado, BigDe
 
     private static final BigDecimal ZERO = Dinheiro.arredondar(BigDecimal.ZERO);
 
+    /**
+     * Despesa de moeda estrangeira já convertida e recusada depois (nota fiscal, estorno, duplicata
+     * ...): o original é o valor em reais, que para estorno é negativo (RN-010, RN-015).
+     */
+    static ValoresDeRecusa deReais(BigDecimal valorEmReais) {
+        return new ValoresDeRecusa(valorEmReais, ZERO, valorEmReais.signum() > 0 ? valorEmReais : ZERO);
+    }
+
+    /** Despesa de moeda estrangeira recusada antes da conversão: o valor em reais é desconhecido (AMB-035). */
+    static ValoresDeRecusa semConversao() {
+        return new ValoresDeRecusa(null, ZERO, ZERO);
+    }
+
     static ValoresDeRecusa de(Bruto valor) {
         if (valor instanceof Bruto.Numero numero) {
             BigDecimal original = Dinheiro.arredondar(numero.valor());

@@ -28,9 +28,22 @@ final class ElegivelDeTeste {
     }
 
     static List<Desfecho> desfechos(List<reembolso.entrada.DespesaBruta> brutas) {
-        List<AvaliacaoDaDespesa> daA = new PassagemA(JULHO, Politica.v3()).avaliar(brutas);
+        return desfechos(Politica.v3(), brutas);
+    }
+
+    /** As passagens A, B e C reais com a política dada (T-031). */
+    static List<Desfecho> desfechos(Politica politica, DespesaBrutaDeTeste... despesas) {
+        List<reembolso.entrada.DespesaBruta> brutas = new java.util.ArrayList<>();
+        for (DespesaBrutaDeTeste d : despesas) {
+            brutas.add(d.build());
+        }
+        return desfechos(politica, brutas);
+    }
+
+    static List<Desfecho> desfechos(Politica politica, List<reembolso.entrada.DespesaBruta> brutas) {
+        List<AvaliacaoDaDespesa> daA = new PassagemA(JULHO, politica).avaliar(brutas);
         List<AvaliacaoDaDespesa> daB = new PassagemB().avaliar(daA);
-        return new PassagemC(Politica.v3()).avaliar(daB);
+        return new PassagemC(politica).avaliar(daB);
     }
 
     static Despesa de(DespesaBrutaDeTeste bruta) {
