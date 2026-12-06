@@ -28,7 +28,7 @@ Outras formas de rodar os testes:
 
 ```bash
 mvn test                              # a suíte inteira
-mvn test -Dgroups=RN-005              # só os testes de uma regra de negócio (RN-001 a RN-013)
+mvn test -Dgroups=RN-005              # só os testes de uma regra de negócio (RN-001 a RN-016)
 mvn test -Dtest=ExemploOficialTest    # uma classe
 ```
 
@@ -43,18 +43,43 @@ java -jar target/motor-reembolso.jar calcular --input exemplos/despesas-exemplo.
 
 - `calcular` é o único comando. `--input` e `--output` são obrigatórios, em qualquer ordem, e cada um
   vale uma vez. Não existe a forma `--input=arquivo`.
-- `--output` não pode ser o mesmo arquivo de `--input`: a entrada nunca é alterada.
+- `--politica` e `--cambio` são opcionais (também em qualquer ordem e no máximo uma vez):
+  - `--politica politica-v4.json`: política de reembolso por centro de custo. Sem ela vale a política
+    v3 embutida (a tabela abaixo).
+  - `--cambio cambio.json`: taxas para despesas em moeda estrangeira. Sem ele só existe `BRL`; uma
+    despesa em outra moeda é recusada com `COTACAO_INDISPONIVEL`.
+  - Os dois arquivos são lidos antes de qualquer despesa. Arquivo inexistente, ilegível ou inválido
+    dá código 1 e nenhuma saída.
+- `--output` não pode ser o mesmo arquivo de `--input`, `--politica` ou `--cambio`: os arquivos lidos nunca são alterados.
 - A saída é gravada só se o cálculo termina inteiro; um arquivo de saída que já existe é
   sobrescrito, e nada é gravado em caso de erro de entrada.
 - Caminhos com espaço funcionam (use aspas no terminal).
+
+### Com a política v4 e o câmbio (arquivos do envelope)
+
+```bash
+java -jar target/motor-reembolso.jar calcular \
+  --input exemplos/envelope/despesas-envelope.json \
+  --politica exemplos/envelope/politica-v4.json \
+  --cambio exemplos/envelope/cambio.json \
+  --output resultado-envelope.json
+```
+
+Resultados esperados (spec, seção 7.3, conferidos por `EnvelopeV4Test`):
+
+| Entrada | Despesas | Íntegras / parciais / recusadas | `total_aprovado` | `total_recusado` | Avisos |
+|---|---|---|---|---|---|
+| `despesas-envelope.json` (`CC-COMERCIAL`), com política e câmbio | 10 | 2 / 5 / 3 | 1143.26 | 1314.26 | 0 |
+| `despesas-envelope-cc-desconhecido.json` (`CC-SUPORTE-N2`), com política e câmbio | 4 | 2 / 1 / 1 | 373.76 | 250.00 | 1 (`CENTRO_CUSTO_SEM_POLITICA`) |
+| `despesas-exemplo.json`, só com `--politica` | 14 | 5 / 2 / 7 | 351.43 | 1510.41 | 0 |
 
 ### Códigos de saída
 
 | Código | Quando |
 |---|---|
 | `0` | Sucesso, inclusive com despesas recusadas e com a lista `despesas` vazia (são resultado, não erro). |
-| `1` | Entrada inexistente, ilegível ou inválida no nível do arquivo (JSON malformado, chave repetida, `colaborador` ou `periodo` inválidos, `competencia` inválida, `inicio` depois de `fim`, `despesas` ausente). Mensagem em `stderr`; nenhum arquivo de saída é criado. |
-| `2` | Uso incorreto: comando ou opção desconhecida, opção faltando ou repetida, valor faltando, `--output` igual a `--input`. Mensagem e linha de uso em `stderr`. |
+| `1` | Entrada, política ou câmbio inexistente, ilegível ou inválido no nível do arquivo (JSON malformado, chave repetida, `colaborador` ou `periodo` inválidos, `competencia` inválida, `inicio` depois de `fim`, `despesas` ausente). Mensagem em `stderr`; nenhum arquivo de saída é criado. |
+| `2` | Uso incorreto: comando ou opção desconhecida, opção faltando ou repetida, valor faltando, `--output` igual a `--input`, `--politica` ou `--cambio`. Mensagem e linha de uso em `stderr`. |
 | `3` | Erro ao gravar a saída (por exemplo, diretório de saída inexistente) ou erro interno inesperado. Mensagem curta em `stderr`, sem pilha de chamadas. |
 
 As mensagens de `stderr` usam a codificação padrão do terminal; em consoles Windows com outra página
@@ -65,13 +90,17 @@ de código os acentos podem aparecer trocados. Os arquivos de entrada e de saíd
 **Entrada** (`exemplos/despesas-exemplo.json` é a referência): `colaborador.id` (texto),
 `periodo` (`competencia` no formato `AAAA-MM`, `inicio` e `fim` em `AAAA-MM-DD`) e a lista
 `despesas`, cada uma com `id`, `data`, `categoria`, `valor`, `tem_nota_fiscal` e, opcionalmente,
-`descricao`, `fornecedor`, `em_viagem` e `quantidade_diarias`.
+`descricao`, `fornecedor`, `em_viagem`, `quantidade_diarias` e `moeda` (três letras, `BRL` se
+ausente). O centro de custo vem em `colaborador.centro_custo` (opcional). Formato dos arquivos de
+política e de câmbio: seção 4.3 da spec; exemplos em `exemplos/envelope/`.
 
 **Saída** (seção 4.2 da spec): `colaborador`, `periodo`, `avisos`, `resultados` e `totais`, nessa
 ordem. Cada item de `resultados` traz `id`, `data`, `categoria`, `valor_original`, `valor_aprovado`,
 `valor_recusado`, `status` (`aprovada_integral`, `aprovada_parcial` ou `recusada`), `em_viagem`,
 `limite_aplicado` e `motivos` (vazia se integral; senão, exatamente um motivo com `codigo` e
-`descricao`). Há um resultado por despesa da entrada, na mesma ordem, inclusive para despesas
+`descricao`). Em despesa de moeda estrangeira, `valor_original` e os demais valores ficam em reais e
+saem também `moeda`, `valor_na_moeda`, `taxa_cambio` e `data_cotacao`, logo depois de `valor_original`
+(despesa em reais não traz esses campos). Há um resultado por despesa da entrada, na mesma ordem, inclusive para despesas
 inválidas e `id` repetidos.
 
 Formatação do JSON de saída: UTF-8, indentação de dois espaços, quebra de linha `\n` e uma quebra
@@ -79,6 +108,10 @@ no fim do arquivo; valores monetários sempre com duas casas (`60.00`, `0.00`, n
 a spec manda nulos saem `null`. A mesma entrada gera sempre o mesmo arquivo, byte a byte.
 
 ## A política em uma tabela
+
+Esta é a política **v3 embutida**, usada quando não se passa `--politica`. Com `--politica`, os limites,
+a periodicidade e a categoria `representacao` vêm do arquivo, por centro de custo (centro não cadastrado
+usa o `padrao` e gera aviso); nenhum limite da v4 está no código.
 
 | Categoria | Limite por dia | Em viagem (×1,5) | Observação |
 |---|---|---|---|
@@ -101,10 +134,10 @@ O resultado esperado de cada despesa, escrito à mão a partir da tabela 7.1 da 
 
 | Documento | Papel |
 |---|---|
-| [`specs/001-motor-reembolso/spec.md`](specs/001-motor-reembolso/spec.md) | **O quê** (versão 1.4, aprovada): regras RN-001 a RN-013, ambiguidades AMB-001 a AMB-022, tabelas de casos 7.1 e 7.2. |
-| [`specs/001-motor-reembolso/plan.md`](specs/001-motor-reembolso/plan.md) | **Como**: arquitetura e decisões técnicas (DT-001 a DT-012). |
-| [`specs/001-motor-reembolso/tasks.md`](specs/001-motor-reembolso/tasks.md) | **Em que ordem**: T-001 a T-030, cada uma com critério de aceite, hash do commit e a matriz de cobertura RN → task → teste → commit. |
-| [`specs/001-motor-reembolso/DECISIONS.md`](specs/001-motor-reembolso/DECISIONS.md) | Log de decisões que mudaram a spec (D-001 a D-004). |
+| [`specs/001-motor-reembolso/spec.md`](specs/001-motor-reembolso/spec.md) | **O quê** (versão 2.0): regras RN-001 a RN-016, ambiguidades AMB-001 a AMB-039, tabelas de casos 7.1, 7.2 e 7.3. |
+| [`specs/001-motor-reembolso/plan.md`](specs/001-motor-reembolso/plan.md) | **Como**: arquitetura e decisões técnicas (DT-001 a DT-014). |
+| [`specs/001-motor-reembolso/tasks.md`](specs/001-motor-reembolso/tasks.md) | **Em que ordem**: T-001 a T-040, cada uma com critério de aceite, hash do commit e a matriz de cobertura RN → task → teste → commit. |
+| [`specs/001-motor-reembolso/DECISIONS.md`](specs/001-motor-reembolso/DECISIONS.md) | Log de decisões que mudaram a spec (D-001 a D-006). |
 | [`CLAUDE.md`](CLAUDE.md) | Convenções lidas pelo Claude Code no início de cada sessão. |
 
 A cadeia é **RN → task → commit → teste**: cada commit cita a task (`feat(T-003): ...`), cada teste
@@ -121,5 +154,6 @@ src/main/java/reembolso/
 └── saida/                                 # escritor do JSON (JsonGenerator)
 src/test/java/reembolso/                   # testes por regra, tabela 7.2, exemplo oficial, CLI
 exemplos/despesas-exemplo.json             # entrada oficial de referência
+exemplos/envelope/                         # política v4, câmbio e despesas do envelope (Desafio 2)
 docs/                                      # sessões exportadas e relatório do desafio
 ```

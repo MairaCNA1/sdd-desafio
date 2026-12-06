@@ -113,12 +113,21 @@ honestidade aqui vale ponto e a maquiagem custa>
 **Quanto tempo levou:** `<...>`
 **Diff de absorção:** `<n> arquivos, +<n>/-<n> linhas` (`git diff <hash-antes> HEAD --stat`)
 
-**Absorveu de graça:** <o que a arquitetura já suportava e por quê>
+**Absorveu de graça:** *(rascunho do agente, a confirmar pelo autor; fatos conferíveis no diff)* a ordem
+das regras (seção 8) já estava declarada num só lugar (DT-001), então a conversão de moeda entrou como
+uma etapa nova da `PassagemA` sem mexer nas outras; o leitor de JSON por tokens virou o `JsonBruto` e
+atendeu também aos arquivos de política e de câmbio; os 846 testes do Desafio 1 seguiram passando sem
+alterar resultado esperado de regra (quatro testes de contrato foram ajustados, registrados na D-005),
+em parte porque construtores antigos foram preservados (a conferir no diff).
 
-**Resistiu:** <o que teve que ser quebrado e por quê>
+**Resistiu:** *(idem)* a `Politica` tinha três limites fixos (alimentação, transporte, hospedagem) e
+virou um mapa de `RegraDeCategoria`; `Codigo`, `Despesa` e `ResultadoDespesa` ganharam componentes. Os
+testes do Desafio 1 que precisaram mudar estão listados na D-005 (`ModeloTest`, `PropriedadesGeraisTest`,
+`LeitorDeEntradaTest` e a linha de uso do `CliTest`), cada um com o motivo registrado antes da alteração.
 
-**Ordem em que fiz:** <spec → tasks → código? ou código → spec? seja honesto:
-a correção vê os timestamps dos commits de qualquer forma>
+**Ordem em que fiz:** spec 2.0 → `DECISIONS.md` (D-005, D-006) → tasks T-031 a T-040 → código e testes,
+uma task por vez, cada uma com parecer do `sdd-reviewer` antes de ser marcada `[x]`. Nenhum commit foi feito
+pelo agente; os timestamps dos commits virão dos commits manuais do autor.
 
 **Se eu tivesse escrito a spec original sabendo desta mudança:**
 

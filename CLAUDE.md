@@ -35,7 +35,7 @@ Se o que eu pedi não está coberto por nenhuma task, me avise em vez de impleme
 - Linguagem e build: Java 21, Maven 3.9.11.
 - Bibliotecas: Jackson (`jackson-databind` 2.19.4) para JSON, JUnit 5 (5.12.2) para testes;
   versões fixadas no `pom.xml`.
-- Interface: CLI `calcular --input despesas.json --output resultado.json`
+- Interface: CLI `calcular --input despesas.json --output resultado.json [--politica politica.json] [--cambio cambio.json]`
   (pacote base `reembolso`; artefato `target/motor-reembolso.jar`, jar único com as dependências).
 - Códigos de saída da CLI: 0 sucesso, 1 entrada inválida, 2 uso incorreto, 3 erro de gravação
   ou interno (`plan.md`, DT-007).
@@ -46,14 +46,15 @@ rodar com JDK 21: confira `mvn -v`.
 - Build, testes e jar: `mvn clean verify` (ou `mvn package`); gera `target/motor-reembolso.jar`
 - Testes: `mvn test`; por regra: `mvn test -Dgroups=RN-005`; uma classe: `mvn test -Dtest=CliTest`
 - Rodar: `java -jar target/motor-reembolso.jar calcular --input exemplos/despesas-exemplo.json --output resultado.json`
+- Com política e câmbio (T-040): `java -jar target/motor-reembolso.jar calcular --input exemplos/envelope/despesas-envelope.json --politica exemplos/envelope/politica-v4.json --cambio exemplos/envelope/cambio.json --output resultado-envelope.json`
 - Lint/format: nenhum definido; não adicionar ferramenta sem task.
 
 ## Fonte da verdade e rastreabilidade
 
-- A `spec.md` **versão 1.4** (Aprovada) é a fonte da verdade das regras de negócio
-  (RN-001 a RN-013, AMB-001 a AMB-022). O `plan.md` diz como; ele não cria regra.
+- A `spec.md` **versão 2.0** é a fonte da verdade das regras de negócio
+  (RN-001 a RN-016, AMB-001 a AMB-039). O `plan.md` diz como; ele não cria regra.
 - Não altere nenhuma regra de negócio sem decisão documentada: primeiro a spec, depois um
-  registro no `DECISIONS.md`, depois tasks e código. Decisões vigentes: D-001, D-002, D-003 e D-004.
+  registro no `DECISIONS.md`, depois tasks e código. Decisões vigentes: D-001 a D-006.
 - Mantenha a cadeia **RN → task → commit → teste**: cada task cita as RN/AMB que atende; cada
   commit cita a task (`feat(T-003): ...`, `test(T-003): ...`); cada teste leva
   `@Tag("RN-0NN")` (e `@Tag("AMB-0NN")` quando cobre ambiguidade) e nome que começa pelo ID da
@@ -67,8 +68,10 @@ rodar com JDK 21: confira `mvn -v`.
 - O núcleo (regras) não depende de JSON, arquivo nem CLI; validação de despesa é regra de
   negócio e mora no núcleo (`plan.md`, DT-002). A ordem das regras é a da seção 8 da spec,
   declarada em um só lugar (DT-001).
-- Política (60/80/250, fator 1,50, limiar 100,00) em um único objeto `Politica` imutável;
-  nada de números mágicos espalhados.
+- Política em objetos imutáveis (`Politica`: limites por categoria, fator 1,50, limiar 100,00;
+  `PoliticaDeReembolso`: padrão e tabelas por centro de custo). A v3 (60/80/250) é a política embutida
+  usada sem `--politica`; os limites da v4 vêm do arquivo (D-005), nunca do código. Câmbio em
+  `TabelaDeCambio`, lido de arquivo (D-006). Nada de números mágicos espalhados.
 - Entrada inválida: despesa inválida é recusada com `DADOS_INVALIDOS` sem derrubar as demais;
   erro de arquivo gera mensagem legível em `stderr` e nenhuma saída gravada.
 - Leitura e escrita sempre em UTF-8 explícito; saída determinística, gravada só em sucesso.
@@ -81,6 +84,6 @@ rodar com JDK 21: confira `mvn -v`.
 - O que a seção 3 da `spec.md` declara fora de escopo.
 - Spring Boot, banco de dados, interface gráfica, framework de injeção de dependências,
   biblioteca de log. (O arquivo externo de política e a tabela de câmbio, exigidos pelo
-  Desafio 2, deixam de estar fora de escopo; o formato e as regras virão da spec, não deste arquivo.)
-- Qualquer regra, campo ou funcionalidade que não esteja na spec 1.4: se parecer necessária,
+  Desafio 2, deixam de estar fora de escopo; o formato e as regras estão na spec 2.0, não neste arquivo.)
+- Qualquer regra, campo ou funcionalidade que não esteja na spec 2.0: se parecer necessária,
   pare e me avise (é bug de spec).
