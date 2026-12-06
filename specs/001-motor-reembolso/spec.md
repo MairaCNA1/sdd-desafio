@@ -1,6 +1,6 @@
 # Spec — Motor de Cálculo de Reembolso
 
-**Versão:** 1.4 · **Status:** Aprovada · **Última alteração:** 2026-12-05
+**Versão:** 2.0 · **Status:** Aprovada (Desafio 2, política v4; autorizada pelo autor em 2026-12-06) · **Última alteração:** 2026-12-06
 
 > **Regra de ouro deste arquivo:** ele descreve o QUÊ e o PORQUÊ. Nenhuma linha
 > aqui pode citar linguagem, biblioteca, classe, função ou estrutura de pasta.
@@ -10,16 +10,28 @@
 > consegue, lendo só este arquivo, verificar se o sistema está correto?
 
 **Convenções deste documento.** "Despesa" é um item da lista `despesas` da entrada.
-"Ordem do arquivo" é a ordem em que as despesas aparecem nessa lista. Valores em reais.
-Cada ambiguidade da política está na seção 6 com a decisão e a justificativa; as regras
-da seção 5 referenciam essas ambiguidades.
+"Ordem do arquivo" é a ordem em que as despesas aparecem nessa lista. Todo valor
+monetário da saída, de todo limite e de todo total está em reais (BRL): a despesa em outra
+moeda é convertida antes de qualquer regra de valor (RN-015). Cada ambiguidade da política
+está na seção 6 com a decisão e a justificativa; as regras da seção 5 referenciam essas
+ambiguidades.
+
+**O que mudou da versão 1.4 para a 2.0 (Política v4, D-005 e D-006).** Os limites deixam de
+ser constantes: vêm de um arquivo de política, por centro de custo (RN-014). A despesa pode
+estar em moeda estrangeira e é convertida pela taxa da data da despesa, lida de um arquivo de
+câmbio (RN-015). Estão alteradas ou ampliadas as regras RN-001, RN-002, RN-003, RN-005, RN-006,
+RN-008, RN-009, RN-010, RN-011, RN-012 e RN-013, e a ordem da seção 8. **Sem arquivo de política
+e sem arquivo de câmbio, o sistema se comporta exatamente como a versão 1.4** (política v3
+embutida, só reais): a seção 7.1 e o exemplo oficial continuam valendo nesse modo (AMB-036,
+AMB-037).
 
 ---
 
 ## 1. Problema
 
 A empresa reembolsa despesas de colaboradores conferindo, à mão, cada item de uma
-planilha contra a Política de Reembolso de Despesas v3. O processo é lento e produz
+planilha contra a Política de Reembolso de Despesas (v3 e, a partir da versão 2.0 desta
+spec, v4). O processo é lento e produz
 resultados diferentes conforme quem confere. A política, escrita pelo RH, é ambígua
 em vários pontos e pressupõe informações que a planilha não traz (por exemplo, se o
 colaborador estava em viagem), então duas pessoas honestas chegam a valores diferentes
@@ -53,7 +65,11 @@ Este sistema:
   refeição (AMB-016).
 - Não processa mais de um colaborador nem mais de um período por arquivo de entrada;
   o comportamento nesse caso não é especificado.
-- Não converte moedas; todos os valores são reais.
+- Não obtém nem atualiza taxas de câmbio nem a política: usa só os arquivos informados na
+  execução (seção 4.3) e não confere se o arquivo de câmbio está atualizado.
+- Não implementa a fila de aprovação manual (item C do comunicado do RH sobre a política v4):
+  nenhum valor fica retido aguardando o gestor, e o `status` continua sendo um dos três da
+  seção 4.2. Se vier a ser implementada, será outra versão da spec (D-006).
 - Não efetua pagamento, não notifica ninguém e não corrige dados da entrada.
 
 ## 4. Entrada e saída
@@ -68,7 +84,7 @@ nenhuma alteração. Campos e significado:
 | `colaborador` | objeto | Dados do colaborador. Deve ser um objeto JSON; caso contrário, a entrada é rejeitada (RN-012). | sim |
 | `colaborador.id` | texto | Identificador do colaborador. Repetido na saída. Ausente, `null` ou de outro tipo: a entrada é rejeitada (RN-012). | sim |
 | `colaborador.nome` | texto | Nome. Informativo; não influencia nenhuma regra. | não |
-| `colaborador.centro_custo` | texto | Centro de custo. Informativo; não influencia nenhuma regra. | não |
+| `colaborador.centro_custo` | texto | Centro de custo. **Escolhe a tabela de limites do arquivo de política (RN-014).** Só tem efeito quando a execução usa um arquivo de política com centros de custo cadastrados; sem esse arquivo é ignorado, qualquer que seja o tipo. Ausente, `null`, vazio ou que não seja texto vale "não informado" (AMB-024); nunca invalida a entrada. | não |
 | `periodo` | objeto | Período de apuração. Deve ser um objeto JSON; caso contrário, a entrada é rejeitada (RN-012). | sim |
 | `periodo.competencia` | texto `AAAA-MM` | Mês de competência. Deve ser texto no formato `AAAA-MM` com mês de calendário válido (01 a 12); caso contrário, a entrada é rejeitada (RN-012). Usado só para conferir coerência com `inicio` e `fim` (RN-007). | sim |
 | `periodo.inicio` | data `AAAA-MM-DD` | Primeiro dia aceito, inclusive. | sim |
@@ -79,23 +95,26 @@ nenhuma alteração. Campos e significado:
 | `despesas[].categoria` | texto | Categoria da despesa. Diferenças de maiúsculas e minúsculas são ignoradas (RN-009). | sim |
 | `despesas[].descricao` | texto | Descrição livre. Usada só na comparação de duplicatas (RN-008); ausente vale texto vazio; presente e que não seja texto, ou `null`, invalida a despesa (RN-012). | não |
 | `despesas[].fornecedor` | texto | Fornecedor. Usado só na comparação de duplicatas (RN-008); ausente vale texto vazio; presente e que não seja texto, ou `null`, invalida a despesa (RN-012). | não |
-| `despesas[].valor` | número | Valor da despesa em reais. Pode ter mais de duas casas; é arredondado conforme RN-011. Negativo indica estorno (RN-010). Número de tamanho extremo (ver "Tamanho dos números" abaixo) invalida a despesa (RN-012, AMB-022). | sim |
+| `despesas[].valor` | número | Valor da despesa **na moeda da despesa** (reais quando `moeda` falta ou é `BRL`). Pode ter mais de duas casas; é arredondado conforme RN-011 e depois convertido para reais (RN-015). Negativo indica estorno (RN-010). Número de tamanho extremo (ver "Tamanho dos números" abaixo) invalida a despesa (RN-012, AMB-022). | sim |
 | `despesas[].tem_nota_fiscal` | verdadeiro/falso | Indica se há nota fiscal. | sim |
 | `despesas[].quantidade_diarias` | inteiro positivo | **Extensão nossa.** Número de diárias cobertas por uma despesa de hospedagem. Ausente significa 1 (RN-003). **Só é lido e validado em despesa de hospedagem:** nas demais categorias é ignorado, inclusive `null` e `2.0`. Em hospedagem, deve ser escrito como número inteiro, sem parte decimal nem expoente (`2` vale; `2.0` não). | não |
 | `despesas[].em_viagem` | verdadeiro/falso | **Extensão nossa.** Indica que a despesa ocorreu com o colaborador em viagem. Ausente significa falso (RN-006). Presente e que não seja verdadeiro/falso, ou `null`, invalida a despesa (RN-012). | não |
+| `despesas[].moeda` | texto (ISO 4217) | **Extensão da política v4.** Moeda do `valor`: três letras ASCII (`A` a `Z`; letra acentuada não vale), sem distinção de maiúsculas e minúsculas (`eur` vale `EUR`). Ausente significa `BRL` (RN-015). Presente e que não seja texto de três letras, ou `null`, invalida a despesa (RN-012, AMB-029). | não |
 
 **Extensões ao formato original.** `quantidade_diarias` e `em_viagem` não existem no
 formato original; são acréscimos nossos, necessários porque a política pressupõe
-informações que o formato original não traz (AMB-004, AMB-007). Ambos são opcionais:
-um arquivo sem eles, como `exemplos/despesas-exemplo.json`, é válido e é tratado como
-se ambos estivessem no valor padrão. Campos desconhecidos na entrada são ignorados.
+informações que o formato original não traz (AMB-004, AMB-007). `moeda` é acréscimo da política
+v4 (RN-015). Todos são opcionais: um arquivo sem eles, como `exemplos/despesas-exemplo.json`, é
+válido e é tratado como se estivessem no valor padrão. Campos desconhecidos na entrada são
+ignorados.
 
 **Campos opcionais e chaves repetidas.** Nos campos opcionais de cada despesa (`descricao`,
-`fornecedor`, `em_viagem` e, **somente em despesa de hospedagem**, `quantidade_diarias`), a
+`fornecedor`, `em_viagem`, `moeda` e, **somente em despesa de hospedagem**, `quantidade_diarias`), a
 **ausência** da chave usa o padrão indicado; um campo **presente** com tipo incorreto, ou com
 `null`, invalida a despesa (RN-012). Em despesa de outra categoria, `quantidade_diarias` é
-ignorado, qualquer que seja o seu valor (inclusive `null` e `2.0`). `colaborador.nome` e `colaborador.centro_custo` não são validados, pois não
-influenciam nenhuma regra. Um objeto com a mesma chave repetida, em qualquer nível,
+ignorado, qualquer que seja o seu valor (inclusive `null` e `2.0`). `colaborador.nome` não é validado, pois não
+influencia nenhuma regra; `colaborador.centro_custo` também não é validado como erro, mas escolhe a
+tabela de limites quando há arquivo de política (RN-014). Um objeto com a mesma chave repetida, em qualquer nível,
 invalida o arquivo inteiro (RN-012).
 
 **Tamanho dos números.** Um número bem formado, por maior que seja, nunca torna o arquivo
@@ -114,48 +133,56 @@ hospedagem, ele invalida a despesa; em um campo que o sistema ignora, não tem e
 |---|---|---|
 | `colaborador.id` | texto | Identificador do colaborador, copiado da entrada. |
 | `periodo` | objeto | `competencia`, `inicio` e `fim`, copiados da entrada. |
-| `avisos` | lista | Observações que não impedem o cálculo (hoje, só a inconsistência de competência da RN-007). Cada aviso tem `codigo` e `descricao`. Lista vazia se não houver. |
+| `avisos` | lista | Observações que não impedem o cálculo (a inconsistência de competência da RN-007 e a política padrão aplicada por falta de centro de custo cadastrado, RN-014). Cada aviso tem `codigo` e `descricao`. Lista vazia se não houver. Havendo os dois, saem nesta ordem: `COMPETENCIA_INCONSISTENTE`, depois `CENTRO_CUSTO_SEM_POLITICA`. |
 | `resultados` | lista | Exatamente um item por despesa da entrada, na mesma ordem e na mesma quantidade, inclusive para despesas inválidas e para `id` repetidos. |
 | `resultados[].id` | texto | Identificador da despesa, copiado da entrada. Se a entrada repetiu um `id`, ele aparece repetido; a posição na lista identifica a despesa. |
 | `resultados[].data` | data | Data da despesa. |
 | `resultados[].categoria` | texto | Categoria em minúsculas, como usada pelas regras. |
-| `resultados[].valor_original` | número ou nulo | Valor da despesa após arredondamento a duas casas (RN-011). Para estornos, o valor negativo. Nulo se o `valor` não pôde ser lido, inclusive quando é um número de tamanho extremo (RN-012, AMB-022). |
-| `resultados[].valor_aprovado` | número ≥ 0 | Quanto será reembolsado desta despesa. |
-| `resultados[].valor_recusado` | número ≥ 0 | Parte do valor positivo que não será reembolsada. Para estornos, 0.00. |
+| `resultados[].valor_original` | número ou nulo | **Em reais.** Valor da despesa após arredondamento a duas casas (RN-011) e, se a moeda não é `BRL`, após a conversão (RN-015). Para estornos, o valor negativo. Nulo se o `valor` não pôde ser lido, inclusive quando é um número de tamanho extremo (RN-012, AMB-022), e nulo em despesa de moeda estrangeira recusada antes de a conversão terminar, isto é, por valor zero, sem cotação (`COTACAO_INDISPONIVEL`) ou porque o valor em reais dá 0,00 (RN-015, AMB-035). |
+| `resultados[].moeda` | texto | **Só em despesa de moeda estrangeira** (moeda diferente de `BRL`, lida e válida): a moeda em maiúsculas. Em despesa em `BRL` (ou sem `moeda`), ou com `moeda` inválida, os quatro campos de câmbio **não aparecem**, e a saída fica idêntica à da versão 1.4 (AMB-035). |
+| `resultados[].valor_na_moeda` | número ou nulo | Só em despesa de moeda estrangeira: o `valor` arredondado a duas casas na moeda da despesa, antes da conversão. Nulo se o `valor` não pôde ser lido. |
+| `resultados[].taxa_cambio` | número ou nulo | Só em despesa de moeda estrangeira: a taxa usada (reais por uma unidade da moeda), como está no arquivo de câmbio. Nula se não houve conversão. |
+| `resultados[].data_cotacao` | data ou nulo | Só em despesa de moeda estrangeira: a data da cotação usada, que pode ser anterior à data da despesa (RN-015, AMB-030). Nula se não houve conversão. |
+| `resultados[].valor_aprovado` | número ≥ 0 | Em reais. Quanto será reembolsado desta despesa. |
+| `resultados[].valor_recusado` | número ≥ 0 | Em reais. Parte do valor positivo que não será reembolsada. Para estornos, 0.00. |
 | `resultados[].status` | texto | `aprovada_integral`, `aprovada_parcial` ou `recusada`. |
 | `resultados[].em_viagem` | verdadeiro/falso | Condição de viagem declarada na despesa; falso se ausente. |
-| `resultados[].limite_aplicado` | número ou nulo | Limite que valeu para esta despesa: o teto do dia (alimentação, transporte) ou o teto da despesa (hospedagem), já com a ampliação de viagem, se houver. Nulo quando a despesa foi recusada antes de o limite ser determinado. |
+| `resultados[].limite_aplicado` | número ou nulo | Em reais. Limite que valeu para esta despesa, na política do centro de custo (RN-014): o teto do dia (categorias com saldo diário, como alimentação, transporte e representação) ou o teto da despesa (hospedagem), já com a ampliação de viagem, se houver. Nulo quando a despesa foi recusada antes de o limite ser determinado, inclusive quando a categoria não é reembolsável para o centro de custo (limite 0,00 na política, AMB-026). |
 | `resultados[].motivos` | lista | Vazia se `aprovada_integral`. Nos demais casos, exatamente um motivo (o primeiro impedimento na ordem da seção 8) com `codigo` e `descricao` legível. |
 | `totais.quantidade_despesas` | inteiro | Número de despesas na entrada. |
 | `totais.aprovadas_integralmente` | inteiro | Despesas com status `aprovada_integral`. |
 | `totais.aprovadas_parcialmente` | inteiro | Despesas com status `aprovada_parcial`. |
 | `totais.recusadas` | inteiro | Despesas com status `recusada`. |
-| `totais.total_aprovado` | número | Soma de `valor_aprovado`. |
-| `totais.total_recusado` | número | Soma de `valor_recusado`. |
-| `totais.total_estornos_ignorados` | número ≤ 0 | Soma dos valores negativos que foram recusados como estorno (RN-010). |
+| `totais.total_aprovado` | número | Em reais. Soma de `valor_aprovado`. |
+| `totais.total_recusado` | número | Em reais. Soma de `valor_recusado`. |
+| `totais.total_estornos_ignorados` | número ≤ 0 | Em reais. Soma dos valores negativos que foram recusados como estorno, já convertidos (RN-010). |
 
 Campos que não puderam ser lidos de uma despesa inválida (RN-012) aparecem como nulos, com
 uma exceção: `valor_aprovado` e `valor_recusado` saem sempre numéricos e valem 0.00 quando o
 `valor` não pôde ser lido (essa despesa não contribui com valor monetário para nenhum total).
 Se a lista `despesas` estiver vazia, `resultados` é uma lista vazia, todas as contagens valem
 0 e todos os totais monetários valem 0.00.
-Todo valor monetário da saída tem no máximo duas casas decimais.
+Todo valor monetário da saída tem no máximo duas casas decimais (a `taxa_cambio` não é valor
+monetário e sai como está no arquivo de câmbio).
 
 **Códigos de motivo:**
 
 | Código | Quando |
 |---|---|
-| `DADOS_INVALIDOS` | A despesa não passou na validação (RN-012), inclusive por `id` repetido; a descrição diz o que está inválido. |
+| `DADOS_INVALIDOS` | A despesa não passou na validação (RN-012), inclusive por `id` repetido e por `moeda` inválida; a descrição diz o que está inválido. |
+| `COTACAO_INDISPONIVEL` | Despesa em moeda estrangeira sem cotação utilizável no arquivo de câmbio (RN-015, AMB-030, AMB-031). |
 | `VALOR_NEGATIVO` | Estorno (RN-010). |
 | `FORA_DA_COMPETENCIA` | Data fora do período (RN-007). |
-| `CATEGORIA_NAO_REEMBOLSAVEL` | Categoria fora da política (RN-009). |
+| `CATEGORIA_NAO_REEMBOLSAVEL` | Categoria fora da política aplicada ou com limite 0,00 nela (RN-009, RN-014). |
 | `NOTA_FISCAL_AUSENTE` | Nota fiscal obrigatória e ausente (RN-005). |
 | `DUPLICATA` | Repetição de uma despesa anterior; a descrição cita o `id` da ocorrência preservada (RN-008). |
 | `VIAGEM_INCONSISTENTE` | Despesas da mesma categoria e data com condições de viagem diferentes; a descrição cita os `id` envolvidos (RN-006). |
 | `SALDO_DIARIO_ESGOTADO` | O saldo do dia já foi totalmente consumido por despesas anteriores (RN-001, RN-002). |
 | `LIMITE_EXCEDIDO` | Parte do valor passa do limite ou do saldo restante (RN-001 a RN-004). |
 
-Código de aviso: `COMPETENCIA_INCONSISTENTE` (RN-007).
+Códigos de aviso: `COMPETENCIA_INCONSISTENTE` (RN-007) e `CENTRO_CUSTO_SEM_POLITICA` (RN-014):
+o segundo só aparece quando a execução usa um arquivo de política com ao menos um centro de custo
+cadastrado e o centro do colaborador não está nele, ou não foi informado (AMB-023, AMB-024).
 
 **Exemplo.** Entrada com três despesas do exemplo oficial (`d-001`, `d-002` e `d-004`),
 mesmo colaborador e período:
@@ -201,10 +228,69 @@ Saída esperada:
 }
 ```
 
+### 4.3 Arquivos de política e de câmbio (versão 2.0)
+
+Além do arquivo de despesas, a execução pode receber, **opcionalmente e cada um por conta
+própria**, um arquivo de política e um arquivo de câmbio (D-005, D-006, AMB-036).
+
+- **Sem arquivo de política:** vale a política v3 embutida, um único conjunto de limites para
+  todos: `alimentacao` 60,00 por dia, `transporte_urbano` 80,00 por dia, `hospedagem` 250,00 por
+  diária, acréscimo de viagem de 50% e nota fiscal acima de 100,00. É o `padrao` do arquivo v4.
+  Não há centros de custo, então `colaborador.centro_custo` é ignorado e nenhum aviso de centro
+  de custo é emitido.
+- **Sem arquivo de câmbio:** não há nenhuma taxa. Só despesas em `BRL` (ou sem `moeda`) são
+  calculadas; a despesa em outra moeda é recusada com `COTACAO_INDISPONIVEL` (RN-015).
+- **Sem nenhum dos dois:** o sistema se comporta como na versão 1.4.
+
+**Formato do arquivo de política** (referência: `exemplos/envelope/politica-v4.json`):
+
+| Campo | Significado | Obrigatório |
+|---|---|---|
+| `versao` | Texto. Informativo. | sim |
+| `vigencia` | Data `AAAA-MM-DD` válida. Informativa: não altera nenhum cálculo (AMB-038). | sim |
+| `moeda_base` | Deve ser o texto `BRL`; outro valor torna o arquivo inválido. | sim |
+| `nota_fiscal_obrigatoria_acima_de` | Número maior que zero, com no máximo duas casas: o limiar da RN-005. | sim |
+| `acrescimo_em_viagem_percentual` | Número inteiro ≥ 0: acréscimo de viagem em % (50 vale fator 1,50, RN-006). | sim |
+| `padrao` | Objeto: categoria → regra. É a política dos centros de custo que não têm tabela e a base de todos os outros (RN-014). | sim |
+| `centros_custo` | Objeto: centro de custo → (objeto: categoria → regra). Pode ser vazio ou ausente. | não |
+
+Cada **regra de categoria** é um objeto com `limite` (número ≥ 0 com no máximo duas casas; `0.00`
+significa "não reembolsável", AMB-026) e `periodicidade` (`dia` ou `diaria`; `observacao`, se
+houver, é só informativa). `dia` é o saldo diário compartilhado por data (RN-001, RN-002, RN-016);
+`diaria` é o limite por despesa multiplicado por `quantidade_diarias` (RN-003). A `hospedagem`
+deve ser `diaria` e toda outra categoria deve ser `dia` (AMB-028). Os nomes de categoria são
+comparados sem distinção de maiúsculas e minúsculas, como na RN-009; os de centro de custo, com
+distinção (AMB-024). "Inteiro" e "no máximo duas casas" valem pelo **texto escrito**, como na
+RN-003: `acrescimo_em_viagem_percentual` escrito `50.0` ou `5E1` é inválido; `limite` e
+`nota_fiscal_obrigatoria_acima_de` escritos com mais de duas casas decimais (`60.000`) são inválidos
+(AMB-039). Duas categorias que só diferem na caixa, no mesmo bloco, tornam o arquivo
+inválido.
+
+**Formato do arquivo de câmbio** (referência: `exemplos/envelope/cambio.json`):
+
+| Campo | Significado | Obrigatório |
+|---|---|---|
+| `moeda_base` | Deve ser `BRL`. | sim |
+| `taxas` | Objeto: data `AAAA-MM-DD` válida → objeto: moeda (três letras maiúsculas, diferente de `BRL`) → taxa (número maior que zero). | sim |
+| `fonte`, `observacao` | Informativos. | não |
+
+A taxa é "reais por uma unidade da moeda" (AMB-032): `valor em reais = valor × taxa`. Pode haver
+datas sem cotação (fins de semana, feriados) e datas em que falta uma moeda.
+
+**Arquivos inválidos.** Um arquivo de política ou de câmbio ilegível, com chave repetida em
+qualquer objeto, com número de tamanho extremo (RN-012, AMB-022), ausente ou inexistente, ou que
+descumpra uma regra das tabelas acima não produz resultado: o sistema informa o erro de forma
+legível, como na entrada de despesas inválida no nível do arquivo, antes de examinar qualquer
+despesa. Campos desconhecidos são ignorados.
+
 ## 5. Regras de negócio
 
 Cada regra recebe um ID (`RN-001`, ...). As tasks vão referenciar esses IDs. A ordem em
-que as regras se aplicam a uma mesma despesa está na seção 8.
+que as regras se aplicam a uma mesma despesa está na seção 8. Nas RN-001, RN-002, RN-003,
+RN-005 e RN-006, os números citados (60, 80, 250, 100, 50%) são os da **política padrão**
+(v3 embutida ou `padrao` do arquivo v4); com um arquivo de política valem os da tabela do centro
+de custo (RN-014), e os exemplos de aceite dessas regras são os da política padrão. Todo valor
+em jogo nas regras de valor é o valor em reais, depois da conversão (RN-015).
 
 ### RN-001 — Limite diário de alimentação
 
@@ -263,9 +349,10 @@ valor positivo, `valor_aprovado + valor_recusado = valor_original`.
 
 ### RN-005 — Nota fiscal
 
-**Regra:** A nota fiscal é obrigatória quando o valor original da despesa (após o
-arredondamento da RN-011 e antes de qualquer limite) é **maior que** R$ 100,00.
-Exatamente 100,00 não exige nota. Quando a nota é obrigatória e `tem_nota_fiscal` é
+**Regra:** A nota fiscal é obrigatória quando o valor original da despesa **em reais** (após o
+arredondamento da RN-011, depois da conversão da RN-015 e antes de qualquer limite) é **maior que**
+o limiar da política aplicada (R$ 100,00 na política padrão). Exatamente o limiar não exige nota.
+Uma despesa de 40,00 USD que vale 220,00 em reais exige nota (AMB-034). Quando a nota é obrigatória e `tem_nota_fiscal` é
 falso, a despesa é recusada integralmente. A exigência é a mesma durante viagens.
 **Origem:** política do RH, item 5; AMB-005, AMB-006
 **Aceite:**
@@ -275,13 +362,15 @@ falso, a despesa é recusada integralmente. A exigência é a mesma durante viag
 - `d-010` (480,00, com nota): a nota é obrigatória e existe; segue para o limite.
 - Valor 100,004 sem nota: arredonda para 100,00, não exige nota. Valor 100,005 sem nota: arredonda para 100,01, exige nota e é recusada.
 - Despesa de transporte de 110,00 sem nota, com `em_viagem` verdadeiro: continua recusada.
+- Despesa de transporte de 40,00 `USD` sem nota, com cotação 5,50: vale 220,00 em reais, exige nota e é recusada por `NOTA_FISCAL_AUSENTE`; de 14,50 `EUR` sem nota, com cotação 5,88: vale 85,26, não exige nota.
 
 ### RN-006 — Viagem
 
 **Regra:** Cada despesa pode trazer `em_viagem`; ausente significa falso. Quando
-verdadeiro, os limites de reembolso da despesa são ampliados em 50%: alimentação
-R$ 90,00 por dia, transporte R$ 120,00 por dia e hospedagem R$ 375,00 por diária.
-A ampliação não altera a regra de nota fiscal (RN-005). O sistema nunca deduz viagem
+verdadeiro, os limites de reembolso da despesa são ampliados no percentual da política
+aplicada (50% na política padrão): alimentação R$ 90,00 por dia, transporte R$ 120,00 por dia e
+hospedagem R$ 375,00 por diária; a mesma ampliação vale para as demais categorias da política
+(por exemplo, `representacao`, RN-016). A ampliação não altera a regra de nota fiscal (RN-005). O sistema nunca deduz viagem
 da descrição, do fornecedor ou de outros dados.
 Todas as despesas de mesma categoria e mesma data que chegarem ao passo 5 da seção 8
 devem ter a mesma condição de viagem. Se houver divergência, todas as despesas desse
@@ -325,7 +414,10 @@ traz data de lançamento. `periodo.inicio` e `periodo.fim` decidem a aceitação
 **Regra:** Entre as despesas que passaram nos passos 1 a 3 da seção 8 (validação,
 competência, categoria e nota fiscal), duas são duplicatas quando têm a mesma `data`,
 mesma categoria (após normalização da RN-009), mesmo `fornecedor`, mesma `descricao`
-(comparação exata de texto) e mesmo valor (após arredondamento). A primeira ocorrência
+(comparação exata de texto), **mesma moeda** e mesmo valor **na moeda da despesa** (após
+arredondamento, antes da conversão; AMB-034). Duas despesas com o mesmo valor em moedas
+diferentes, ou com valores diferentes que convertem para o mesmo valor em reais, não são
+duplicatas. A primeira ocorrência
 na ordem do arquivo é preservada e segue as demais regras; cada ocorrência seguinte é
 recusada, com motivo `DUPLICATA`, e não consome saldo. `tem_nota_fiscal`, `em_viagem`
 e `quantidade_diarias` não entram no critério. Como a nota fiscal é verificada antes,
@@ -341,24 +433,31 @@ no mesmo local e dia).
 - Mesma despesa com fornecedor diferente, ou valor 54,91: não é duplicata.
 - Duas despesas de transporte idênticas a `d-004` (100,01) em um dia sem outras despesas de transporte, a primeira sem nota e a segunda com nota: a primeira é recusada por `NOTA_FISCAL_AUSENTE`; a segunda não é duplicata e recebe 80,00.
 - As mesmas duas despesas com a ordem invertida (primeira com nota, segunda sem): a primeira recebe 80,00; a segunda é recusada por `NOTA_FISCAL_AUSENTE` (e não por `DUPLICATA`).
+- Duas despesas idênticas em `EUR` (mesma data, fornecedor, descrição e valor): a segunda é `DUPLICATA`. A mesma despesa em `EUR` e em `USD`, ou em `EUR` e em `BRL`, com o mesmo número: não é duplicata.
 
 ### RN-009 — Categorias
 
-**Regra:** Só são reembolsáveis as categorias `alimentacao`, `transporte_urbano` e
-`hospedagem`. A comparação ignora diferenças entre maiúsculas e minúsculas; nenhuma outra
-normalização é feita. Qualquer outra categoria é recusada, com motivo
-`CATEGORIA_NAO_REEMBOLSAVEL`.
-**Origem:** política do RH, item 9; AMB-012
+**Regra:** Só são reembolsáveis as categorias que a política aplicada (RN-014) declara com
+limite maior que zero. Na política padrão (v3 embutida ou `padrao` do arquivo v4) são `alimentacao`,
+`transporte_urbano` e `hospedagem`; um centro de custo pode acrescentar categorias (`representacao`,
+RN-016) ou anular uma delas com limite `0.00`. A comparação ignora diferenças entre maiúsculas e
+minúsculas; nenhuma outra normalização é feita. Qualquer outra categoria, e a categoria com limite
+`0.00` na política aplicada, é recusada, com motivo `CATEGORIA_NAO_REEMBOLSAVEL`, no passo 2 da
+seção 8 (antes da nota fiscal), e `limite_aplicado` sai nulo (AMB-026).
+**Origem:** política do RH, item 9; AMB-012; política v4, AMB-025, AMB-026
 **Aceite:**
 - `d-005` (`coworking`, 89,00): recusada, `CATEGORIA_NAO_REEMBOLSAVEL`, aprovado 0,00.
 - `d-014` (`ALIMENTACAO`): tratada como `alimentacao` e avaliada normalmente.
 - `alimentação` (com acento) ou `alimentacao ` (com espaço no fim): não reconhecidas; recusadas.
+- Com a política v4 (ver RN-014): `representacao` em `CC-COMERCIAL` é reembolsável (RN-016), e em `CC-ENG-PLATAFORMA` ou na política padrão é recusada com `CATEGORIA_NAO_REEMBOLSAVEL`.
+- Com a política v4: `hospedagem` em `CC-ENG-PLATAFORMA` (limite `0.00`) é recusada com `CATEGORIA_NAO_REEMBOLSAVEL` e `limite_aplicado` nulo, mesmo que também falte a nota fiscal (a categoria vem antes da nota).
 
 ### RN-010 — Estornos
 
 **Regra:** Despesas de valor negativo não são reembolsáveis. São recusadas com motivo
 `VALOR_NEGATIVO`, com `valor_aprovado` e `valor_recusado` iguais a 0,00, e seu valor
-é somado em `totais.total_estornos_ignorados`. Não alteram saldo, total aprovado nem
+**em reais, já convertido** (RN-015) é somado em `totais.total_estornos_ignorados`. Um estorno em
+moeda estrangeira sem cotação é recusado por `COTACAO_INDISPONIVEL` e não entra no total. Não alteram saldo, total aprovado nem
 qualquer outra despesa, porque a entrada não permite vincular o estorno a uma despesa
 original.
 **Origem:** a política do RH não menciona estornos; AMB-013
@@ -370,7 +469,9 @@ original.
 
 **Regra:** Valores monetários da entrada são arredondados para duas casas decimais
 pela regra decimal de metade para cima (o terceiro dígito 5 ou mais sobe; 4 ou menos
-mantém) antes de qualquer outra regra. Em valor negativo, a regra vale sobre o valor
+mantém) antes de qualquer outra regra. Na despesa em moeda estrangeira há **dois**
+arredondamentos, nesta ordem: o `valor` é arredondado a duas casas na moeda da despesa e o
+produto desse valor pela taxa é arredondado a duas casas, na mesma regra (RN-015, AMB-033). Em valor negativo, a regra vale sobre o valor
 absoluto: o empate se afasta do zero. Nenhum cálculo posterior usa valor com mais de
 duas casas, e o resultado de cada operação não pode diferir em nenhum centavo do cálculo
 decimal exato.
@@ -381,6 +482,7 @@ decimal exato.
 - 100,004 vira 100,00 e 100,005 vira 100,01 (efeito na RN-005).
 - −0,005 vira −0,01: a despesa é recusada como `VALOR_NEGATIVO` e `total_estornos_ignorados` recebe −0,01. −45,005 vira −45,01.
 - −0,004 e 0,004 viram 0,00: a despesa é recusada por `DADOS_INVALIDOS` (valor zero depois de arredondado, RN-012).
+- 10,005 `EUR` com taxa 5,00: arredonda para 10,01 e converte para 50,05; com taxa 5,75, 10,01 × 5,75 = 57,5575 vira 57,56. Um valor em moeda estrangeira que arredonda para 0,00 antes da conversão é `DADOS_INVALIDOS`; um que converte para 0,00 (por exemplo, 0,01 com taxa 0,10) é `DADOS_INVALIDOS`.
 
 ### RN-012 — Validação da entrada
 
@@ -391,6 +493,8 @@ decimal exato.
 - `tem_nota_fiscal` ou `em_viagem` não forem verdadeiro/falso (inclusive `null`);
 - `quantidade_diarias` for informada em despesa de hospedagem e não for um inteiro positivo escrito como número inteiro, sem parte decimal nem expoente (inclusive `null`; `2.0` e `2e0` são inválidos), ou for um número de tamanho extremo (ver abaixo);
 - `descricao` ou `fornecedor` forem informados e não forem texto (inclusive `null`);
+- `moeda` for informada e não for texto de exatamente três letras (inclusive `null`; AMB-029);
+- o `valor` convertido para reais (RN-015) for zero depois de arredondado;
 - o `id` já tiver aparecido em uma despesa anterior do arquivo: a primeira ocorrência do `id` não é afetada por esta condição; cada ocorrência seguinte é recusada, qualquer que seja o seu conteúdo e mesmo que seja idêntica à primeira, e a descrição do motivo cita a posição da primeira ocorrência. A condição depende só do `id`, não de a primeira ocorrência ser válida nos demais aspectos.
 
 Despesa inválida não impede as demais e não consome saldo. Nos campos opcionais da despesa,
@@ -423,8 +527,9 @@ nível), não tiver `colaborador` como objeto, não tiver `colaborador.id` como 
 sistema não produz resultado e informa o erro de forma legível. O `periodo` é válido quando
 é um objeto JSON e `competencia` é texto no formato `AAAA-MM` com mês de calendário válido (01 a 12),
 `inicio` e `fim` são datas válidas e `inicio` não é posterior a `fim` (`inicio` igual a `fim`
-vale). A lista `despesas` pode estar vazia.
-**Origem:** a política do RH não trata dados inválidos nem identificadores; AMB-018, AMB-020, AMB-021, AMB-022
+vale). A lista `despesas` pode estar vazia. Um arquivo de política ou de câmbio inválido, ou
+inexistente, também não produz resultado (seção 4.3).
+**Origem:** a política do RH não trata dados inválidos nem identificadores; AMB-018, AMB-020, AMB-021, AMB-022; política v4, AMB-029, AMB-036
 **Aceite:**
 - Despesa sem `valor`, com `valor` `null` ou com `valor` em texto (`"72.50"`): `recusada`, `DADOS_INVALIDOS`, `valor_original` nulo, `valor_aprovado` 0,00 e `valor_recusado` 0,00; os demais campos não lidos nulos; as outras despesas são calculadas normalmente.
 - Entrada com essa despesa e `d-006`: `total_aprovado` 54,90, `total_recusado` 0,00, `aprovadas_integralmente` 1 e `recusadas` 1 (a despesa de valor ilegível não contribui com valor monetário).
@@ -448,14 +553,17 @@ vale). A lista `despesas` pode estar vazia.
 - Imediatamente além dos limites: um `valor` inteiro de 1.001 dígitos; `1E1000` (1.001 dígitos inteiros); `1E-1001`; `1E1001`; um coeficiente de 1.001 dígitos com expoente 0 (por exemplo, `0.` seguido de 1.000 dígitos): `DADOS_INVALIDOS` com `valor_original` nulo.
 - `quantidade_diarias` de tamanho extremo (por exemplo, `1E1001` ou um inteiro de 1.001 dígitos) em despesa de hospedagem: `DADOS_INVALIDOS`; na mesma despesa em alimentação, o campo é ignorado.
 - Número mal formado em qualquer campo (`1E`, `1.`, `.5`, `01`, `+1`): arquivo ilegível, sem resultado; é diferente de um número bem formado de tamanho extremo, que invalida só a despesa.
+- `moeda`: `"EUR"` e `"eur"` valem `EUR`; `"EU"`, `"EURO"`, `""`, `"E1R"`, número, `true` e `null`: `DADOS_INVALIDOS`; ausente: `BRL`.
+- Arquivo de política ou de câmbio ilegível, com chave repetida, com `moeda_base` diferente de `BRL`, com `limite` negativo ou com três casas, com `periodicidade` fora de `dia`/`diaria`, com taxa zero, negativa ou de tamanho extremo, ou inexistente: sem resultado, erro explicado (seção 4.3).
+- `colaborador.centro_custo` de qualquer tipo, sem arquivo de política: entrada válida e sem efeito; com arquivo de política, nunca invalida a entrada (RN-014).
 
 ### RN-013 — Integridade do resultado
 
 **Regra:** O resultado contém uma entrada por despesa da entrada, na ordem do arquivo e
 na mesma quantidade, mesmo para despesas inválidas ou com `id` repetido. Cada despesa não
 aprovada integralmente tem exatamente um motivo; as aprovadas integralmente têm lista de
-motivos vazia. Os totais são a soma dos resultados individuais. A mesma entrada produz
-sempre exatamente o mesmo resultado.
+motivos vazia. Os totais são a soma dos resultados individuais, em reais. A mesma entrada,
+com os mesmos arquivos de política e de câmbio, produz sempre exatamente o mesmo resultado.
 **Origem:** necessidade de auditoria do resultado; AMB-019
 **Aceite:**
 - O número de itens em `resultados` é igual ao número de itens em `despesas`, e a posição de cada resultado corresponde à da despesa, inclusive em uma entrada com despesas inválidas e `id` repetido.
@@ -465,6 +573,83 @@ sempre exatamente o mesmo resultado.
 - Duas execuções com a mesma entrada produzem saídas idênticas.
 - Exemplo oficial: 14 resultados, na ordem de `d-001` a `d-014`; 3 + 4 + 7 = 14.
 - Lista `despesas` vazia: `resultados` vazia e todos os totais zerados (RN-012).
+- Mesma entrada, mesmos arquivos de política e de câmbio: saídas idênticas byte a byte; sem arquivos, a saída é a da versão 1.4.
+
+### RN-014 — Política por centro de custo
+
+**Regra:** Os limites de cada categoria, a periodicidade deles, o limiar da nota fiscal (RN-005),
+o acréscimo de viagem (RN-006) e o conjunto de categorias reembolsáveis (RN-009) vêm da **política
+aplicada** ao arquivo de despesas, que é uma só para o arquivo inteiro (um colaborador, seção 3).
+Sem arquivo de política, a política aplicada é a v3 embutida (seção 4.3). Com arquivo de política:
+1. Se `colaborador.centro_custo` é um texto exatamente igual (a comparação distingue maiúsculas de
+   minúsculas e não aparta espaços; AMB-024) a um centro cadastrado em
+   `centros_custo`, aplica-se a tabela desse centro; cada categoria que ela não declara cai no
+   `padrao` (AMB-025), e cada categoria que ela declara, inclusive com limite `0.00`, vale em lugar da do `padrao`.
+2. Senão (centro não cadastrado, ausente, `null`, vazio ou que não seja texto), aplica-se o
+   `padrao` inteiro (AMB-023, AMB-024), e o resultado traz o aviso `CENTRO_CUSTO_SEM_POLITICA` quando o arquivo
+   de política tem ao menos um centro cadastrado. O acréscimo de viagem e o limiar de nota fiscal
+   são únicos, do arquivo, e valem para todos os centros. Nenhum limite da v4 fica escrito no código:
+   só a política v3 embutida.
+**Origem:** comunicado do RH sobre a política v4, item A; AMB-023 a AMB-028, AMB-036, AMB-037
+**Aceite:** (limites do `exemplos/envelope/politica-v4.json`)
+- `CC-COMERCIAL`: alimentação de 95,00 no dia, com nota: recebe 90,00 e recusa 5,00 (limite 90,00); transporte de 150,00: integral.
+- `CC-ENG-PLATAFORMA`: alimentação de 72,50: integral (limite 75,00); hospedagem: `CATEGORIA_NAO_REEMBOLSAVEL`.
+- `CC-ADM`: alimentação de 50,00: recebe 45,00; hospedagem de 310,00 com nota (categoria que o centro não declara): cai no `padrao` e recebe 250,00.
+- `CC-SUPORTE-N2` (não cadastrado): alimentação de 58,00: integral (limite 60,00); resultado com o aviso `CENTRO_CUSTO_SEM_POLITICA`.
+- `colaborador` sem `centro_custo`, com `centro_custo` `null`, `""` ou `7`: política padrão e aviso. `cc-comercial` (caixa diferente): não é cadastrado, política padrão e aviso.
+- Sem arquivo de política (exemplo oficial com `CC-ENG-PLATAFORMA` declarado): `centro_custo` é ignorado, política v3 embutida, nenhum aviso; os resultados são os da seção 7.1.
+- Arquivo de política sem nenhum centro cadastrado: nunca emite o aviso.
+- Mudar um valor do arquivo de política muda o resultado sem alterar o programa.
+
+### RN-015 — Moeda e conversão para reais
+
+**Regra:** Cada despesa tem uma moeda (`moeda`; ausente vale `BRL`, sem distinção de maiúsculas e
+minúsculas). Os limites e os totais são sempre em reais. Despesa em `BRL` não é convertida. Em
+outra moeda, depois de arredondar o `valor` a duas casas (RN-011) e de conferir que não é zero:
+1. Procura-se no arquivo de câmbio a cotação dessa moeda **na data da despesa**; se não há cotação
+   dessa moeda nessa data (fim de semana, feriado ou lacuna), vale a **mais recente anterior** a
+   ela, de qualquer idade (AMB-030). A taxa é "reais por uma unidade da moeda" (AMB-032).
+2. Se não existe nenhuma cotação da moeda em data igual ou anterior (a moeda não está no arquivo, ou só tem datas
+   posteriores, ou não há arquivo de câmbio), a despesa é recusada com `COTACAO_INDISPONIVEL`
+   (AMB-031): `valor_original` nulo, aprovado e recusado 0,00, fora dos totais monetários.
+3. O valor em reais é o `valor` arredondado multiplicado pela taxa e arredondado de novo a duas casas (metade para cima, AMB-033).
+   Se der 0,00, a despesa é `DADOS_INVALIDOS`. Esse valor em reais é, daí em diante, "o valor da despesa" para
+   o estorno (RN-010), a competência não muda (RN-007, data da despesa), a nota fiscal (RN-005), a
+   duplicata (que usa o valor na moeda, RN-008), os limites e o saldo (RN-001 a RN-004, RN-016) e os totais.
+A conversão acontece no passo 1 da seção 8, depois do valor zero e antes do estorno (AMB-034). A
+saída traz `moeda`, `valor_na_moeda`, `taxa_cambio` e `data_cotacao` só nas despesas de moeda
+estrangeira (seção 4.2).
+**Origem:** comunicado do RH sobre a política v4, item B; AMB-029 a AMB-035
+**Aceite:** (cotações do `exemplos/envelope/cambio.json`)
+- 22,00 `EUR` em 14/07 (EUR 5,93): 130,46 em reais, `taxa_cambio` 5.93, `data_cotacao` 2026-07-14, `valor_na_moeda` 22.00.
+- 14,50 `EUR` em 15/07 (5,88): 85,26. 40,00 `USD` em 20/07 (5,50): 220,00. 12,00 `USD` em 21/07 (5,48): 65,76.
+- 30,00 `EUR` em 18/07 (sábado, sem cotação): usa a de 17/07 (5,96): 178,80, `data_cotacao` 2026-07-17.
+- 55,00 `GBP` em 21/07: não há `GBP` no arquivo: `recusada`, `COTACAO_INDISPONIVEL`, `valor_original` nulo, aprovado e recusado 0,00, `valor_na_moeda` 55.00, `taxa_cambio` e `data_cotacao` nulos.
+- Despesa em `EUR` em 10/07 (antes da primeira cotação do arquivo): `COTACAO_INDISPONIVEL`.
+- Despesa em `USD` em 31/07 (depois da última cotação, 28/07): usa a de 28/07 (5,51).
+- Despesa sem `moeda`, ou com `moeda` `BRL` ou `brl`: nenhum campo de câmbio na saída; resultado igual ao da versão 1.4.
+- Despesa em `EUR` sem arquivo de câmbio: `COTACAO_INDISPONIVEL`.
+- A cotação escolhida é a da moeda da despesa: se 13/07 tem `USD` e `EUR`, e 14/07 só `USD`, uma despesa em `EUR` de 14/07 usa a de 13/07.
+- Estorno de −10,00 `EUR` com taxa 5,00: `VALOR_NEGATIVO`, e `total_estornos_ignorados` recebe −50,00.
+- O cálculo da conversão é decimal exato, sem erro de ponto flutuante: 14,50 × 5,88 dá exatamente 85,26.
+
+### RN-016 — Representação
+
+**Regra:** `representacao` é uma categoria que só existe na política que a declara com limite
+maior que zero (no `exemplos/envelope/politica-v4.json`, só em `CC-COMERCIAL`, 300,00 por dia). Usa
+exatamente o mecanismo do saldo diário da RN-001: um saldo por colaborador e por data, consumido
+na ordem do arquivo pelas despesas elegíveis, aprovação parcial, `SALDO_DIARIO_ESGOTADO`, sem
+acúmulo entre dias, saldo independente do das outras categorias (AMB-027). A ampliação de viagem
+(RN-006), a nota fiscal (RN-005) e a consistência da condição de viagem (RN-006) valem como em
+qualquer categoria. Onde a política não a declara, a categoria é recusada pela RN-009.
+**Origem:** comunicado do RH sobre a política v4, item A; AMB-027
+**Aceite:**
+- `CC-COMERCIAL`, `representacao` de 340,00 com nota: recebe 300,00 e recusa 40,00 (`LIMITE_EXCEDIDO`, limite 300,00).
+- Duas despesas de `representacao` de 200,00 no mesmo dia, fornecedores diferentes: 200,00 e 100,00.
+- Com `em_viagem` verdadeiro nas duas: saldo 450,00 (300,00 × 1,50).
+- `representacao` não consome o saldo de alimentação do mesmo dia.
+- `CC-COMERCIAL`, `representacao` de 190,00 sem nota: recusada por `NOTA_FISCAL_AUSENTE`.
+- `CC-ENG-PLATAFORMA`, `CC-ADM`, centro não cadastrado ou sem arquivo de política: `representacao` recusada por `CATEGORIA_NAO_REEMBOLSAVEL`.
 
 ---
 
@@ -652,13 +837,159 @@ Tipos: **U** = unidade de aplicação, **F** = fronteira, **D** = dado ausente.
 **Justificativa:** nenhuma despesa real chega perto desses tamanhos (um valor de 1.000 dígitos excede qualquer quantia existente); a despesa inválida segue o princípio de que um erro em um item não derruba os demais (AMB-018), e o `valor_original` nulo mantém a mesma leitura de "valor não lido" da AMB-020. Rejeitar o arquivo inteiro puniria as despesas válidas, e deixar o programa falhar sem regra tornaria o resultado imprevisível.
 **Regra afetada:** RN-012, RN-013, seção 4.1
 
+### Ambiguidades da política v4 (versão 2.0; AMB-023 a AMB-039, decididas em D-005 e D-006)
+
+**Atualização das decisões anteriores.** Os números das decisões AMB-001, AMB-002 (60 e 80),
+AMB-004 e AMB-017 (250), AMB-005 e AMB-008 (100,00 e 50%) são os da **política padrão**; com
+arquivo de política valem os da tabela do centro de custo (RN-014). A AMB-012 (categorias) passa a
+valer sobre o conjunto de categorias da política aplicada (RN-009). A AMB-014 (arredondamento)
+ganha o segundo arredondamento da conversão (AMB-033). Nenhuma outra parte dessas decisões muda.
+
+### AMB-023 — Centro de custo que não está na tabela (D)
+
+**Texto original do RH:** "Alguns centros de custo não têm entrada na tabela. Nesse caso, aplica-se a política padrão."
+**O que não está claro:** o que "política padrão" inclui (só os limites ou também o limiar e o acréscimo de viagem), se o resultado deve avisar e como.
+**Decisão:** aplica-se o bloco `padrao` inteiro do arquivo (limites, limiar e acréscimo de viagem, que já são únicos do arquivo), e o resultado traz o aviso `CENTRO_CUSTO_SEM_POLITICA`, desde que o arquivo tenha ao menos um centro cadastrado.
+**Justificativa:** o RH mandou aplicar o padrão, então não se recusa nada; o aviso torna visível que a tabela do centro não existia, porque pagar pelo padrão em silêncio esconde um cadastro que pode estar faltando. Sem centros cadastrados o aviso seria sempre verdadeiro e inútil, e quebraria o exemplo oficial.
+**Regra afetada:** RN-014
+
+### AMB-024 — Centro de custo ausente, inválido ou escrito de outro jeito (D, F)
+
+**Texto original do RH:** (o comunicado não trata o centro de custo da entrada)
+**O que não está claro:** o que fazer com `centro_custo` ausente, `null`, vazio, de tipo errado ou com caixa diferente (`cc-comercial`).
+**Decisão:** ausente, `null`, vazio (ou só espaços) ou de tipo errado valem "não informado": política padrão e o mesmo aviso, sem invalidar a entrada. A comparação com os centros cadastrados é exata, sem tratar caixa nem espaços.
+**Justificativa:** a spec 1.4 já dizia que `centro_custo` de qualquer tipo não invalida a entrada (D-002); manter isso preserva a compatibilidade. O centro de custo é um identificador de sistema, e não texto digitado como a categoria (AMB-012), então aproximá-lo poderia aplicar a tabela de outro centro.
+**Regra afetada:** RN-014, RN-012
+
+### AMB-025 — Categoria que a tabela do centro de custo não declara (D)
+
+**Texto original do RH:** "`CC-ENG-PLATAFORMA` não reembolsa hospedagem de forma alguma." / "Alguns centros de custo não têm entrada na tabela."
+**O que não está claro:** `CC-ADM` não tem `hospedagem`; ela cai no padrão (250,00) ou não é reembolsável?
+**Decisão:** a categoria que o centro não declara cai no `padrao`; só o limite `0.00` explícito a torna não reembolsável.
+**Justificativa:** o financeiro escreveu `0.00` com a observação "nao reembolsavel" para negar a hospedagem de `CC-ENG-PLATAFORMA`, o que mostra que a ausência não nega. Com a leitura contrária, a omissão de uma categoria por esquecimento deixaria o colaborador sem reembolso em silêncio. Por consequência, `representacao`, que não está no `padrao`, continua não reembolsável fora de `CC-COMERCIAL`. **Decisão a confirmar com o financeiro.**
+**Regra afetada:** RN-014, RN-009
+
+### AMB-026 — Limite 0,00 e "não reembolsável de forma alguma" (F)
+
+**Texto original do RH:** "`CC-ENG-PLATAFORMA` não reembolsa `hospedagem` de forma alguma."
+**O que não está claro:** o motivo da recusa, o momento dela e o `limite_aplicado`.
+**Decisão:** a categoria com limite `0.00` é tratada como categoria fora da política: `CATEGORIA_NAO_REEMBOLSAVEL`, no passo 2 da seção 8, com `limite_aplicado` nulo.
+**Justificativa:** é o significado literal de "não reembolsa" e reaproveita o código existente (AMB-012); recusar já no passo 2 faz o motivo ser "não reembolsável" e não "falta nota" quando as duas coisas ocorrem, que é o mais útil. Nenhum limite aplicado existe para uma categoria que não paga.
+**Regra afetada:** RN-009, RN-014
+
+### AMB-027 — Como funciona a nova categoria `representacao` (U)
+
+**Texto original do RH:** "`CC-COMERCIAL` tem uma categoria nova, `representacao`, ... limite de R$ 300 por dia."
+**O que não está claro:** se o limite é saldo diário compartilhado ou por despesa, se a ampliação de viagem vale, se a nota fiscal se aplica, e o que acontece fora de `CC-COMERCIAL`.
+**Decisão:** saldo diário compartilhado por data, como alimentação (a `periodicidade` do arquivo é `dia`); ampliação de viagem e nota fiscal valem como em qualquer categoria; onde a política não declara a categoria, vale a RN-009.
+**Justificativa:** "por dia" já tem decisão (AMB-001) e o arquivo usa a mesma periodicidade da alimentação; criar um mecanismo próprio seria inventar uma regra que o RH não escreveu, e liberar nota ou viagem só para ela abriria uma exceção sem texto que a sustente.
+**Regra afetada:** RN-016, RN-006, RN-005
+
+### AMB-028 — `periodicidade` como dado do arquivo (U)
+
+**Texto original do RH:** (o arquivo traz `"periodicidade": "dia"` e `"diaria"`)
+**O que não está claro:** o que cada valor significa, e o que fazer com outro valor ou com combinação estranha.
+**Decisão:** `dia` = saldo diário compartilhado por data; `diaria` = limite por despesa multiplicado por `quantidade_diarias`. `hospedagem` deve ser `diaria` e toda outra categoria `dia`; qualquer outra coisa torna o arquivo de política inválido.
+**Justificativa:** são os dois modos que a v3 já tinha (AMB-001, AMB-017); `quantidade_diarias` só é lida em hospedagem (AMB-004), então outra combinação não teria como funcionar. Arquivo inválido é preferível a pagar por palpite.
+**Regra afetada:** RN-001, RN-002, RN-003, RN-016, seção 4.3
+
+### AMB-029 — Moeda ausente, `BRL`, escrita diferente e desconhecida (D, F)
+
+**Texto original do RH:** "A entrada agora pode trazer um campo `moeda` (ISO 4217). Quando ausente, assume-se `BRL`."
+**O que não está claro:** `eur` é `EUR`? E `""`, `null`, número, `XYZ`? E `BRL` explícito?
+**Decisão:** ausente vale `BRL`; presente, tem de ser texto de exatamente três letras ASCII (`A` a `Z`), sem distinção de caixa (normalizada para maiúsculas); qualquer outra coisa (inclusive `null`) é `DADOS_INVALIDOS`; `BRL` não consulta tabela. Três letras que o arquivo de câmbio não conhece são moeda sem cotação (AMB-031), não dado inválido; o sistema não mantém lista ISO 4217.
+**Justificativa:** apenas a ausência da chave autoriza o padrão (AMB-021); a caixa é variação de digitação (AMB-012). Conferir contra uma lista ISO fixa obrigaria o sistema a mantê-la, e o arquivo de câmbio já diz o que se pode converter.
+**Regra afetada:** RN-015, RN-012
+
+### AMB-030 — Taxa para uma data sem cotação (D)
+
+**Texto original do RH:** "A conversão usa a taxa da data da despesa, não a taxa de hoje."
+**O que não está claro:** o arquivo de câmbio diz "Cotações publicadas apenas em dias úteis bancários"; o que vale para um sábado, um domingo, um feriado ou uma data fora da tabela.
+**Decisão:** vale a cotação mais recente em data igual ou anterior à da despesa, para a moeda dela, de qualquer idade; sem cotação igual ou anterior, `COTACAO_INDISPONIVEL`. A data usada sai em `data_cotacao`.
+**Justificativa:** é a convenção do mercado para dias sem pregão (vale a última cotação publicada) e a leitura natural de "a taxa da data". Usar a seguinte seria usar uma taxa futura, que a despesa nem existia para conhecer; recusar penalizaria todo gasto de fim de semana. Não há teto de idade porque o RH não pediu um (limitação conhecida: uma lacuna longa no arquivo de câmbio usa uma taxa velha, e `data_cotacao` torna isso visível).
+**Regra afetada:** RN-015
+
+### AMB-031 — Moeda sem nenhuma cotação utilizável (D)
+
+**Texto original do RH:** (o envelope tem uma despesa em `GBP` e o arquivo de câmbio só tem `USD` e `EUR`)
+**O que não está claro:** que motivo dar à recusa: dado inválido ou outro.
+**Decisão:** código novo `COTACAO_INDISPONIVEL`; a despesa é recusada com `valor_original` nulo, aprovado e recusado 0,00, fora dos totais monetários.
+**Justificativa:** a despesa não está errada: falta uma informação que o financeiro mantém, e a correção está no arquivo de câmbio, não na entrada. Reusar `DADOS_INVALIDOS` esconderia essa diferença, e o valor em reais é realmente desconhecido (como na AMB-020). **Decisão contrária à D-001, que preferiu reaproveitar código; aqui o público que corrige é outro.**
+**Regra afetada:** RN-015, seção 4.2
+
+### AMB-032 — O que significa a taxa do arquivo de câmbio (D)
+
+**Texto original do RH:** (o arquivo traz `"moeda_base": "BRL"`, `"USD": 5.42` e "PTAX de fechamento")
+**O que não está claro:** se 5,42 são reais por dólar ou dólares por real, e quantas casas a taxa pode ter.
+**Decisão:** reais por uma unidade da moeda (`valor em reais = valor × taxa`); `moeda_base` deve ser `BRL`; a taxa é um número maior que zero lido pelo texto, sem `double`.
+**Justificativa:** é a leitura do PTAX e a única coerente com taxas perto de 5 para moedas mais fortes que o real; o arquivo não diz o sentido, então a decisão fica registrada.
+**Regra afetada:** RN-015, seção 4.3
+
+### AMB-033 — Arredondamento da conversão (F)
+
+**Texto original do RH:** (nada sobre arredondamento de conversão)
+**O que não está claro:** arredonda-se só o resultado ou também o valor antes de converter.
+**Decisão:** dois arredondamentos, ambos a duas casas e metade para cima: o `valor` na moeda da despesa (RN-011) e o produto pela taxa.
+**Justificativa:** a RN-011 manda arredondar o valor da entrada antes de qualquer outra regra; o valor em reais tem de ter centavos exatos, como todo valor da saída. O resultado é determinístico e confere com o cálculo decimal exato (sem `double`).
+**Regra afetada:** RN-011, RN-015
+
+### AMB-034 — Quando a conversão ocorre e em que base valem as regras (U)
+
+**Texto original do RH:** "Os limites da política são sempre em BRL. Uma despesa em EUR é convertida antes de ser comparada ao limite."
+**O que não está claro:** em que base valem a nota fiscal, a duplicata e o estorno, e em que passo da ordem a conversão entra.
+**Decisão:** a conversão ocorre no passo 1, depois do valor zero e antes do estorno. Nota fiscal, estorno, limites, saldos e totais usam o valor em reais. A duplicata compara moeda e valor na moeda da despesa. A recusa por `COTACAO_INDISPONIVEL` vale como recusa do passo 1.
+**Justificativa:** o limiar de nota é um valor em reais (política em BRL) e precisa de um comprovante pelo que a despesa vale, não pelo número escrito (40,00 `USD` valem 220,00). Duplicata é "o mesmo gasto lançado duas vezes", e o gasto é o valor na moeda original; duas conversões de taxas diferentes de um mesmo gasto não devem escapar da regra.
+**Regra afetada:** RN-005, RN-008, RN-010, RN-015, seção 8
+
+### AMB-035 — O que a saída mostra de uma despesa em moeda estrangeira (D)
+
+**Texto original do RH:** (nada sobre a saída)
+**O que não está claro:** em que moeda saem `valor_original`, `valor_aprovado` e `valor_recusado`, e onde ficam a moeda e a taxa.
+**Decisão:** os três campos saem em reais; despesa de moeda estrangeira traz também `moeda`, `valor_na_moeda`, `taxa_cambio` e `data_cotacao`. Despesa em `BRL`, ou com `moeda` inválida, não traz esses campos, para a saída da versão 1.4 não mudar. Despesa de moeda estrangeira recusada antes de a conversão terminar tem `valor_original` nulo (valor em reais desconhecido), aprovado e recusado 0,00; isso vale para o valor zero (o passo vem antes da conversão), para a falta de cotação e para a conversão que dá 0,00 (`DADOS_INVALIDOS`, recusa do próprio passo da conversão). Nesses três casos saem `moeda` e `valor_na_moeda` (nulo só se o valor não foi lido), e `taxa_cambio` e `data_cotacao` saem nulos mesmo quando a taxa chegou a ser achada: não houve conversão válida. Diferente do valor zero em `BRL`, que sai com `valor_original` 0,00 (RN-012): ali o valor em reais é o próprio número escrito; aqui 0,00 seria um resíduo de arredondamento, não um valor da despesa.
+**Justificativa:** `aprovado + recusado = original` e os totais só fazem sentido em uma única moeda; os campos extras permitem conferir a conta; não mudar a saída das despesas em reais protege o exemplo oficial e quem já consome o arquivo.
+**Regra afetada:** seção 4.2, RN-013, RN-015
+
+### AMB-036 — De onde vêm a política e o câmbio, e o que acontece se faltarem (D)
+
+**Texto original do RH:** "O motor precisa ler a política de fora, não de dentro do código."
+**O que não está claro:** como o motor recebe os arquivos, se eles são obrigatórios e o que fazer com arquivo inválido.
+**Decisão:** dois argumentos opcionais da linha de comando (`--politica` e `--cambio`). Sem `--politica`, vale a política v3 embutida (o `padrao` do arquivo v4); sem `--cambio`, só `BRL`. Arquivo inexistente, ilegível ou inválido: sem resultado, erro explicado (como a entrada inválida, código de saída 1).
+**Justificativa:** manter os dois argumentos opcionais preserva o contrato do Desafio 1 (`calcular --input --output`) e todos os resultados da 1.4; quem quer a v4 informa os arquivos, e nenhum limite da v4 fica no código.
+**Regra afetada:** seção 4.3, RN-012, RN-014
+
+### AMB-037 — O exemplo oficial declara `CC-ENG-PLATAFORMA` (D)
+
+**Texto original do RH:** (o `exemplos/despesas-exemplo.json` traz `"centro_custo": "CC-ENG-PLATAFORMA"`)
+**O que não está claro:** o que vale para o exemplo oficial agora que existe uma tabela v4 para esse centro.
+**Decisão:** a seção 7.1 continua valendo **sem arquivo de política**, com a política v3 embutida (o centro de custo é ignorado). A seção 7.3 traz o mesmo arquivo com `exemplos/envelope/politica-v4.json`, com resultados diferentes, escritos à mão.
+**Justificativa:** o exemplo é do formato original, que não tinha centro de custo com significado; as duas leituras convivem porque a política é opcional (AMB-036), e nenhum resultado do Desafio 1 precisa ser alterado.
+**Regra afetada:** seção 7.1, seção 7.3, seção 9
+
+### AMB-038 — `vigencia` (D)
+
+**Texto original do RH:** "Vigência imediata, retroativa à competência atual." / `"vigencia": "2026-07-01"`
+**O que não está claro:** se a vigência decide qual política vale para uma despesa ou competência.
+**Decisão:** é informativa: o campo é lido e validado (data válida), e não altera nenhum cálculo.
+**Justificativa:** o comunicado já diz que vale para a competência atual, e o arquivo é o da política vigente; aplicar efeito por data exigiria política de várias vigências, que o RH não pediu.
+**Regra afetada:** seção 4.3
+
+### AMB-039 — "Inteiro" e "duas casas" nos arquivos de política (D)
+
+**Texto original do RH:** `"acrescimo_em_viagem_percentual": 50`, `"limite": 60.00`
+**O que não está claro:** se `50.0` vale como inteiro e se `60.000` tem "no máximo duas casas".
+**Decisão:** vale o texto escrito, como na RN-003 (AMB-004): o percentual precisa ser escrito como inteiro (sem ponto nem expoente); `limite` e `nota_fiscal_obrigatoria_acima_de` não podem ser escritos com mais de duas casas decimais. Escritos como `60`, `60.5` e `60.00` valem.
+**Justificativa:** um critério só para o sistema inteiro; rejeitar é o lado seguro, porque o arquivo diz quanto se paga e um erro de digitação não deve passar calado.
+**Regra afetada:** seção 4.3
+
 ---
 
 ## 7. Casos de borda
 
 ### 7.1 Os 14 itens do exemplo oficial
 
-Todos processados com o arquivo como está (sem `em_viagem` nem `quantidade_diarias`).
+Todos processados com o arquivo como está (sem `em_viagem` nem `quantidade_diarias`) e **sem
+arquivo de política nem de câmbio** (política v3 embutida; `centro_custo` ignorado, AMB-037). O
+mesmo arquivo com a política v4 está na seção 7.3.
 
 | Caso | Entrada | Comportamento esperado | Regra |
 |---|---|---|---|
@@ -740,6 +1071,93 @@ dos valores positivos da entrada, já arredondados, é 1861,84 = 585,43 + 1276,4
 | `quantidade_diarias` de tamanho extremo | `1E1001` em hospedagem e em alimentação | Hospedagem: `DADOS_INVALIDOS`. Alimentação: ignorado | RN-003, RN-012 |
 | Número bem formado grande contra número mal formado | `valor` `1E999999999` contra `valor` `1E` (ou `01`, `1.`) | Primeiro: só a despesa é recusada. Segundo: entrada rejeitada; sem resultado | RN-012 |
 
+### 7.3 Política v4 e moedas (versão 2.0)
+
+Resultados escritos à mão a partir das regras RN-014 a RN-016 e dos arquivos de
+`exemplos/envelope/`. Cada despesa abaixo vem com `valor_original`, `valor_aprovado` e `valor_recusado`
+em reais, na ordem `original / aprovado / recusado`; "–" é lista de motivos vazia; "nulo" é `null`.
+
+**7.3.1 Exemplo oficial (`exemplos/despesas-exemplo.json`, `CC-ENG-PLATAFORMA`) com `--politica exemplos/envelope/politica-v4.json`, sem câmbio** (AMB-037):
+
+| Caso | Original / aprovado / recusado | Status | `limite_aplicado` | Motivo | Diferença para a 7.1 |
+|---|---|---|---|---|---|
+| d-001 | 72,50 / 72,50 / 0,00 | `aprovada_integral` | 75,00 | – | limite 75,00 (era 60,00) |
+| d-002 | 38,00 / 2,50 / 35,50 | `aprovada_parcial` | 75,00 | `LIMITE_EXCEDIDO` | saldo restante 2,50 |
+| d-003 | 100,00 / 80,00 / 20,00 | `aprovada_parcial` | 80,00 | `LIMITE_EXCEDIDO` | igual |
+| d-004 | 100,01 / 0,00 / 100,01 | `recusada` | nulo | `NOTA_FISCAL_AUSENTE` | igual |
+| d-005 | 89,00 / 0,00 / 89,00 | `recusada` | nulo | `CATEGORIA_NAO_REEMBOLSAVEL` | igual |
+| d-006 | 54,90 / 54,90 / 0,00 | `aprovada_integral` | 75,00 | – | limite 75,00 |
+| d-007 | 54,90 / 0,00 / 54,90 | `recusada` | nulo | `DUPLICATA` | igual |
+| d-008 | 41,00 / 0,00 / 41,00 | `recusada` | nulo | `FORA_DA_COMPETENCIA` | igual |
+| d-009 | −45,00 / 0,00 / 0,00 | `recusada` | nulo | `VALOR_NEGATIVO` | igual |
+| d-010 | 480,00 / 0,00 / 480,00 | `recusada` | nulo | `CATEGORIA_NAO_REEMBOLSAVEL` | hospedagem a 0,00 (era parcial, 250,00) |
+| d-011 | 33,33 / 33,33 / 0,00 | `aprovada_integral` | 75,00 | – | limite 75,00 |
+| d-012 | 47,20 / 47,20 / 0,00 | `aprovada_integral` | 75,00 | – | limite 75,00 |
+| d-013 | 690,00 / 0,00 / 690,00 | `recusada` | nulo | `CATEGORIA_NAO_REEMBOLSAVEL` | a categoria vem antes da nota (era `NOTA_FISCAL_AUSENTE`) |
+| d-014 | 61,00 / 61,00 / 0,00 | `aprovada_integral` | 75,00 | – | era parcial (60,00) |
+
+Totais: 14 despesas; 5 integrais, 2 parciais, 7 recusadas; `total_aprovado` 351,43;
+`total_recusado` 1510,41; `total_estornos_ignorados` −45,00; sem avisos (o centro está cadastrado e o período está no mês). Confere: 351,43 + 1510,41 = 1861,84, a soma dos valores positivos.
+
+**7.3.2 `exemplos/envelope/despesas-envelope.json` (`CC-COMERCIAL`) com política e câmbio do envelope:**
+
+| Caso | Entrada | Original / aprovado / recusado | Status | `limite_aplicado` | Motivo | Câmbio na saída |
+|---|---|---|---|---|---|---|
+| e-001 | representacao, 13/07, 340,00 BRL, com nota | 340,00 / 300,00 / 40,00 | `aprovada_parcial` | 300,00 | `LIMITE_EXCEDIDO` | nenhum (BRL explícito) |
+| e-002 | alimentacao, 14/07, 22,00 EUR, com nota | 130,46 / 90,00 / 40,46 | `aprovada_parcial` | 90,00 | `LIMITE_EXCEDIDO` | EUR, 22.00, 5.93, 2026-07-14 |
+| e-003 | alimentacao, 15/07, 14,50 EUR, sem nota | 85,26 / 85,26 / 0,00 | `aprovada_integral` | 90,00 | – | EUR, 14.50, 5.88, 2026-07-15 |
+| e-004 | alimentacao, 18/07 (sábado), 30,00 EUR, com nota | 178,80 / 90,00 / 88,80 | `aprovada_parcial` | 90,00 | `LIMITE_EXCEDIDO` | EUR, 30.00, 5.96, 2026-07-17 |
+| e-005 | transporte_urbano, 20/07, 40,00 USD, sem nota | 220,00 / 0,00 / 220,00 | `recusada` | nulo | `NOTA_FISCAL_AUSENTE` | USD, 40.00, 5.50, 2026-07-20 |
+| e-006 | representacao, 21/07, 55,00 GBP, com nota | nulo / 0,00 / 0,00 | `recusada` | nulo | `COTACAO_INDISPONIVEL` | GBP, 55.00, nulo, nulo |
+| e-007 | hospedagem, 22/07, 1200,00 BRL (3 noites só na descrição), com nota | 1200,00 / 400,00 / 800,00 | `aprovada_parcial` | 400,00 | `LIMITE_EXCEDIDO` | nenhum |
+| e-008 | alimentacao, 23/07, 95,00 BRL, com nota | 95,00 / 90,00 / 5,00 | `aprovada_parcial` | 90,00 | `LIMITE_EXCEDIDO` | nenhum |
+| e-009 | coworking, 24/07, 120,00 BRL, com nota | 120,00 / 0,00 / 120,00 | `recusada` | nulo | `CATEGORIA_NAO_REEMBOLSAVEL` | nenhum |
+| e-010 | alimentacao, 27/07, 88,00 (sem `moeda`), com nota | 88,00 / 88,00 / 0,00 | `aprovada_integral` | 90,00 | – | nenhum |
+
+Totais: 10 despesas; 2 integrais, 5 parciais, 3 recusadas; `total_aprovado` 1143,26;
+`total_recusado` 1314,26; `total_estornos_ignorados` 0,00; sem avisos. Confere: 1143,26 + 1314,26 = 2457,52, a soma dos valores em reais das nove despesas com valor lido.
+
+**7.3.3 `exemplos/envelope/despesas-envelope-cc-desconhecido.json` (`CC-SUPORTE-N2`, não cadastrado) com política e câmbio do envelope:**
+
+| Caso | Entrada | Original / aprovado / recusado | Status | `limite_aplicado` | Motivo | Câmbio na saída |
+|---|---|---|---|---|---|---|
+| f-001 | alimentacao, 16/07, 58,00, com nota | 58,00 / 58,00 / 0,00 | `aprovada_integral` | 60,00 | – | nenhum |
+| f-002 | hospedagem, 17/07, 310,00, com nota | 310,00 / 250,00 / 60,00 | `aprovada_parcial` | 250,00 | `LIMITE_EXCEDIDO` | nenhum |
+| f-003 | representacao, 17/07, 190,00 BRL, com nota | 190,00 / 0,00 / 190,00 | `recusada` | nulo | `CATEGORIA_NAO_REEMBOLSAVEL` | nenhum |
+| f-004 | transporte_urbano, 21/07, 12,00 USD, com nota | 65,76 / 65,76 / 0,00 | `aprovada_integral` | 80,00 | – | USD, 12.00, 5.48, 2026-07-21 |
+
+Totais: 4 despesas; 2 integrais, 1 parcial, 1 recusada; `total_aprovado` 373,76;
+`total_recusado` 250,00; `total_estornos_ignorados` 0,00; **um aviso** `CENTRO_CUSTO_SEM_POLITICA`.
+
+**7.3.4 Variações da política v4 e da conversão:**
+
+| Caso | Entrada | Comportamento esperado | Regra |
+|---|---|---|---|
+| Dois centros, mesma despesa | alimentação de 95,00 com nota, em `CC-COMERCIAL` e em `CC-ADM` | `CC-COMERCIAL`: 90,00 e 5,00; `CC-ADM`: 45,00 e 50,00 | RN-014 |
+| `CC-ADM` e hospedagem | 310,00 com nota | 250,00 e 60,00 (cai no padrão) | RN-014, AMB-025 |
+| `CC-ENG-PLATAFORMA` e hospedagem | 100,00 com nota; 690,00 sem nota | Ambas `CATEGORIA_NAO_REEMBOLSAVEL`, `limite_aplicado` nulo | RN-009, AMB-026 |
+| Centro ausente, `null`, `""`, `7`, `cc-comercial` | alimentação de 90,00 | Política padrão (60,00 e 30,00) e um aviso | RN-014, AMB-024 |
+| Sem arquivo de política | exemplo oficial | Resultados da 7.1, sem aviso | RN-014 |
+| `representacao` em `CC-COMERCIAL`, em viagem | 450,00 com nota, `em_viagem` verdadeiro | Integral (limite 450,00) | RN-016, RN-006 |
+| Duas `representacao` de 200,00 no dia | fornecedores diferentes | 200,00 e 100,00 | RN-016 |
+| `moeda` ausente, `BRL`, `brl` | alimentação de 60,00 | Igual; nenhum campo de câmbio | RN-015 |
+| `moeda` `eur` | 10,00 em 14/07 | Vale `EUR`: 59,30 | RN-015, AMB-029 |
+| `moeda` `EURO`, `""`, `null`, `5` | alimentação | `DADOS_INVALIDOS` | RN-012 |
+| Moeda estrangeira em sábado | 30,00 `EUR` em 18/07 | Usa 17/07 (5,96) | RN-015, AMB-030 |
+| Antes da primeira cotação | 10,00 `USD` em 10/07 | `COTACAO_INDISPONIVEL` | RN-015 |
+| Depois da última cotação | 10,00 `USD` em 31/07 | Usa 28/07 (5,51): 55,10 | RN-015, AMB-030 |
+| Moeda que falta numa data | arquivo com 13/07 (`USD` e `EUR`) e 14/07 (só `USD`); 10,00 `EUR` em 14/07 | Usa a cotação `EUR` de 13/07 (a mais recente da própria moeda) | RN-015, AMB-030 |
+| Arredondamento dos dois passos | 10,005 `EUR` × 5,00 e 10,01 `EUR` × 5,75 | 50,05 e 57,56 | RN-011, AMB-033 |
+| Converte para zero | 0,01 `USD` com taxa 0,10 | `DADOS_INVALIDOS`; `valor_original` nulo, aprovado e recusado 0,00; `moeda` `USD`, `valor_na_moeda` 0,01, `taxa_cambio` e `data_cotacao` nulos | RN-012, RN-015, AMB-035 |
+| Valor zero em moeda estrangeira | 0,00 `EUR`, ou 0,004 `EUR` | `DADOS_INVALIDOS` antes da conversão; `valor_original` nulo; `moeda` `EUR`, `valor_na_moeda` 0,00, `taxa_cambio` e `data_cotacao` nulos | RN-012, RN-015, AMB-035 |
+| Estorno em moeda estrangeira | −10,00 `EUR` com taxa 5,00 | `VALOR_NEGATIVO`; `total_estornos_ignorados` −50,00 | RN-010, RN-015 |
+| Duplicata em moeda | duas despesas idênticas em `EUR`; a mesma em `EUR` e em `USD` | Segunda `DUPLICATA`; a mistura não é duplicata | RN-008 |
+| Limite em reais | 40,00 `USD` em 20/07 (220,00 em reais), com nota, em alimentação com limite 90,00 | Recebe 90,00 e recusa 130,00 | RN-015 |
+| Nota em reais | 22,00 `EUR` (130,46) sem nota | `NOTA_FISCAL_AUSENTE`; com 14,50 `EUR` (85,26), segue | RN-005, AMB-034 |
+| Ordem após a conversão | despesa em `GBP` sem cotação e fora do período | `COTACAO_INDISPONIVEL` (a conversão é do passo 1, antes da competência) | seção 8 |
+| Arquivo de política inválido | `moeda_base` `USD`, `limite` −1 ou `60.005`, `periodicidade` `semana`, `hospedagem` com `dia`, chave repetida | Sem resultado, erro explicado | seção 4.3 |
+| Arquivo de câmbio inválido | taxa 0, taxa −1, data `2026-02-30`, moeda `usd`, chave repetida | Sem resultado, erro explicado | seção 4.3 |
+
 ## 8. Ordem de aplicação das regras
 
 A ordem muda o resultado: por exemplo, se o limite fosse aplicado antes da nota fiscal,
@@ -747,18 +1165,20 @@ A ordem muda o resultado: por exemplo, se o limite fosse aplicado antes da nota 
 despesa, as regras se aplicam nesta ordem e **a primeira que impede o reembolso define
 o motivo**; as seguintes não são avaliadas para aquela despesa (AMB-019).
 
-1. **Validação de campos e valores (RN-012, RN-010, RN-011).** Primeiro, campos e tipos válidos (obrigatório ausente ou `null`, e opcional presente com tipo incorreto ou `null`, invalidam a despesa) e `id` ainda não usado; depois, o `valor`: um número de tamanho extremo invalida a despesa antes de qualquer arredondamento; então valor arredondado a duas casas (valor zero é inválido; valor negativo é recusado como estorno).
-2. **Competência e categoria (RN-007, RN-009).** Primeiro a competência, depois a categoria; a categoria é normalizada por caixa.
-3. **Nota fiscal (RN-005).** Sobre o valor original arredondado.
-4. **Duplicatas (RN-008).** Entre as despesas que passaram nos passos 1 a 3, a primeira ocorrência na ordem do arquivo segue; as seguintes são recusadas. Assim, uma despesa recusada por falta de nota não impede que outra ocorrência comprovada seja avaliada.
-5. **Condição de viagem e limite (RN-006, RN-003).** Verifica-se a consistência da condição de viagem entre as despesas de mesma categoria e data que chegaram a este passo (independentemente da posição no arquivo); depois determina-se o limite normal ou ampliado, e, em hospedagem, multiplica-se por `quantidade_diarias`.
-6. **Saldo e limite (RN-001, RN-002, RN-003, RN-004).** Alimentação e transporte consomem o saldo diário na ordem do arquivo; hospedagem é limitada despesa a despesa.
+1. **Validação de campos e valores, conversão e estorno (RN-012, RN-015, RN-010, RN-011).** Primeiro, campos e tipos válidos (obrigatório ausente ou `null`, e opcional presente com tipo incorreto ou `null`, inclusive `moeda`, invalidam a despesa) e `id` ainda não usado; depois, o `valor`: um número de tamanho extremo invalida a despesa antes de qualquer arredondamento; então valor arredondado a duas casas na moeda da despesa (valor zero é inválido); então, em moeda estrangeira, a conversão para reais pela cotação da data da despesa (sem cotação: `COTACAO_INDISPONIVEL`; resultado zero: inválido); por fim, valor negativo em reais é recusado como estorno. Daí em diante o valor é sempre em reais.
+2. **Competência e categoria (RN-007, RN-009).** Primeiro a competência, depois a categoria; a categoria é normalizada por caixa e confrontada com a política aplicada (RN-014): categoria que a política não declara, ou declara com limite `0.00`, é `CATEGORIA_NAO_REEMBOLSAVEL`.
+3. **Nota fiscal (RN-005).** Sobre o valor original em reais, arredondado, e o limiar da política aplicada.
+4. **Duplicatas (RN-008).** Entre as despesas que passaram nos passos 1 a 3, a primeira ocorrência na ordem do arquivo segue; as seguintes são recusadas (a comparação usa a moeda e o valor na moeda da despesa). Assim, uma despesa recusada por falta de nota não impede que outra ocorrência comprovada seja avaliada.
+5. **Condição de viagem e limite (RN-006, RN-003).** Verifica-se a consistência da condição de viagem entre as despesas de mesma categoria e data que chegaram a este passo (independentemente da posição no arquivo); depois determina-se o limite normal ou ampliado, na política aplicada, e, nas categorias por diária, multiplica-se por `quantidade_diarias`.
+6. **Saldo e limite (RN-001, RN-002, RN-003, RN-004, RN-016).** As categorias de saldo diário (alimentação, transporte, representação) consomem o saldo na ordem do arquivo; hospedagem é limitada despesa a despesa.
 7. **Registro (RN-013).** Resultado, status, motivo e totais.
 
 **Despesa recusada em qualquer passo não consome saldo.**
 
 A validação do arquivo inteiro (chave repetida, `colaborador` como objeto e `colaborador.id`
-como texto, período, lista de despesas; RN-012) acontece antes do passo 1; se falhar, não há resultado.
+como texto, período, lista de despesas; RN-012; e os arquivos de política e de câmbio, seção 4.3)
+acontece antes do passo 1; se falhar, não há resultado. A escolha da política aplicada (RN-014)
+também acontece antes do passo 1, uma única vez para o arquivo.
 
 ## 9. Critérios de aceite
 
@@ -785,7 +1205,14 @@ O sistema está pronto quando:
 - [ ] `competencia` ausente, de outro tipo ou com mês inexistente rejeita a entrada; `competencia` válida mas divergente de `inicio`/`fim` gera apenas o aviso (RN-007, RN-012).
 - [ ] O empate de arredondamento em valor negativo se afasta do zero: −0,005 vira −0,01 (RN-011).
 - [ ] A lista `despesas` vazia produz `resultados` vazia, contagens 0 e totais monetários 0,00 (RN-012).
-- [ ] Cada regra RN-001 a RN-013 tem pelo menos um teste automatizado que cita seu ID.
+- [ ] Cada regra RN-001 a RN-016 tem pelo menos um teste automatizado que cita seu ID.
+- [ ] Sem arquivo de política e sem arquivo de câmbio, o sistema produz exatamente os resultados da versão 1.4, inclusive o exemplo oficial (seção 7.1), e a saída das despesas em reais não ganha nenhum campo (AMB-035, AMB-036, AMB-037).
+- [ ] Com `exemplos/envelope/politica-v4.json` e `exemplos/envelope/cambio.json`, os dois arquivos de despesas do envelope e o exemplo oficial produzem os resultados das seções 7.3.1 a 7.3.3, incluindo o aviso e os campos de câmbio.
+- [ ] Nenhum limite da política v4 está escrito no programa: mudar um valor do arquivo de política muda o resultado (RN-014).
+- [ ] Centro de custo não cadastrado, ausente ou inválido usa a política padrão e avisa; categoria não declarada pelo centro cai no padrão; limite 0,00 recusa por `CATEGORIA_NAO_REEMBOLSAVEL` (RN-014, RN-009, AMB-023 a AMB-026).
+- [ ] A categoria `representacao` funciona como saldo diário onde a política a declara e é recusada onde não declara (RN-016).
+- [ ] Despesa em moeda estrangeira é convertida pela cotação da data (ou da anterior mais recente), com dois arredondamentos; limites, nota fiscal, saldo e totais usam reais; moeda sem cotação é `COTACAO_INDISPONIVEL` (RN-015).
+- [ ] Arquivo de política ou de câmbio inválido, ou inexistente, não produz resultado (seção 4.3).
 
 ### Limitações conhecidas
 
@@ -803,10 +1230,20 @@ O sistema está pronto quando:
 - **Inteiro escrito com parte decimal** (`2.0`) é recusado em `quantidade_diarias` de despesa de hospedagem, mesmo representando um inteiro; em outras categorias o campo é ignorado (RN-003).
 - **`colaborador.id` numérico** (por exemplo, `417`) é rejeitado, mesmo sendo um identificador plausível; o contrato exige texto (RN-012).
 - **Despesa de valor ilegível** sai com 0,00 em aprovado e recusado; só o `valor_original` nulo a distingue de uma despesa sem nada a recusar (RN-012).
-- **Os limites de 1.000 dígitos e de expoente ±1.000 são de segurança, não de negócio** (AMB-022): um número legítimo, mas maior que isso, seria recusado como inválido. Nenhuma despesa real se aproxima deles. Os limites são fixos; não há arquivo de configuração.
+- **Os limites de 1.000 dígitos e de expoente ±1.000 são de segurança, não de negócio** (AMB-022): um número legítimo, mas maior que isso, seria recusado como inválido. Nenhuma despesa real se aproxima deles. Os limites são fixos; não há arquivo de configuração para eles.
+- **A taxa de uma data sem cotação é a mais recente anterior, de qualquer idade** (AMB-030): um arquivo de câmbio com lacuna longa converte com taxa velha. A `data_cotacao` da saída mostra qual foi usada.
+- **O centro de custo não cadastrado, ou digitado diferente (`cc-comercial`), cai no padrão** com um aviso (AMB-023, AMB-024); o sistema não aproxima nomes.
+- **Categoria omitida pela tabela de um centro cai no padrão** (AMB-025): para negar uma categoria é preciso escrever `limite 0.00`. A decisão deve ser confirmada com o financeiro.
+- **`vigencia` não tem efeito** (AMB-038).
+- **A fila de aprovação manual acima de R$ 500 (item C) não existe** (seção 3).
+- **Despesa em moeda estrangeira sem cotação** tem `valor_original` nulo e 0,00 em aprovado e recusado: só a moeda e o `valor_na_moeda` a distinguem de uma sem nada a recusar (AMB-031, AMB-035).
 
 ## 10. O que fica em aberto
 
-Nenhuma decisão de negócio permanece pendente: todas as ambiguidades têm decisão e
-justificativa na seção 6 (AMB-001 a AMB-022). O que resta são as limitações conhecidas
-da seção 9 e os itens declarados fora de escopo na seção 3.
+Nenhuma ambiguidade está sem decisão: todas têm decisão e justificativa na seção 6
+(AMB-001 a AMB-039). Uma delas, a AMB-025, está decidida mas marcada "a confirmar com o
+financeiro". O que resta são as limitações conhecidas
+da seção 9 e os itens declarados fora de escopo na seção 3. Três decisões da política v4
+(AMB-025, AMB-031 e AMB-036) foram tomadas pelo agente de implementação, com a justificativa
+registrada, por autorização do autor para decidir o que fosse justificável (D-005, D-006); o
+autor pode revertê-las.

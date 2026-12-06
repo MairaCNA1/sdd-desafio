@@ -1,6 +1,16 @@
 # Plano Técnico — Motor de Cálculo de Reembolso
 
-**Versão:** 1.3 · **Baseado na spec:** 1.4
+**Versão:** 1.4 · **Baseado na spec:** 2.0
+
+> **Mudanças da 1.3 para a 1.4 (Desafio 2, D-005 e D-006).** Política por centro de custo vinda de
+> arquivo opcional (DT-005 substituída por DT-013); câmbio e conversão no passo 1 (DT-014); opções
+> `--politica` e `--cambio` na CLI (DT-007 estendida). Sem os dois arquivos, o comportamento é o
+> da spec 1.4: a política v3 continua embutida como instância de `PoliticaDeReembolso`. A política de
+> três categorias fixas (seção 4) passa a ser um conjunto de regras por categoria
+> (`RegraDeCategoria`: limite ≥ 0 e `Periodicidade` `DIA` ou `DIARIA`); `Categoria` (enum) deixa de
+> ser a lista de categorias válidas e vira só o rótulo das três da v3. Pacotes novos: `nucleo`
+> (`Periodicidade`, `RegraDeCategoria`, `PoliticaDeReembolso`, `TabelaDeCambio`), `entrada`
+> (`LeitorDePolitica`, `LeitorDeCambio`). Nenhuma regra de negócio nasce aqui: ela mora na spec 2.0.
 
 > Aqui mora o COMO. Este arquivo pode e deve falar de linguagem, biblioteca e
 > arquitetura. O que ele **não** pode é introduzir regra de negócio nova — se
@@ -18,7 +28,7 @@
 | Parsing/validação | **Jackson** (`jackson-databind`): leitura pelos tokens do analisador (`JsonParser`; DT-003 e DT-012, que substituíram o modo árvore) e escrita com `JsonGenerator`. Sem mapeamento automático para classes. | Estrito por padrão (rejeita vírgula sobrando, aspas simples, comentários), o que serve à regra "entrada ilegível gera erro"; lê números decimais como `BigDecimal`; distingue número escrito como inteiro de número com parte decimal; detecta chave repetida; informa linha e coluna do erro; é o padrão de fato no Java, com documentação farta. Ler por tokens deixa classificar o tipo e o tamanho de cada campo sem lançar exceção, necessário para recusar uma despesa inválida sem derrubar o arquivo (RN-012). | Gson: mais simples, mas por padrão aceita formas não padrão de JSON, que teríamos de desligar. `org.json`: a tipagem dos números é menos previsível. Jakarta JSON-P: exige API mais implementação, duas dependências. Parser manual: reinventaria o que já existe. |
 | Aritmética monetária | `java.math.BigDecimal`, escala 2, `RoundingMode.HALF_UP`; comparações com `compareTo` | Exata para decimais. É a única forma de cumprir "nenhum centavo difere do cálculo decimal exato" (RN-011) e as fronteiras de 100,00, 100,004, 100,005 e 33,335. | `double` e `float`: não representam 0,1 nem 33,335 exatamente; o arredondamento de fronteira deixaria de ser confiável. `long` em centavos: exigiria converter o texto decimal, multiplicar por 1,5 e arredondar na mão, trocando a biblioteca pela própria implementação. |
 | Datas | `java.time` (`LocalDate`, `YearMonth`) | Validação estrita: `2026-02-30` e `2026-13` são recusadas; comparação e ordem prontas. | Texto com expressão regular: aceitaria datas e meses impossíveis. |
-| Linha de comando | Leitura manual dos argumentos | Só há um comando (`calcular`) e duas opções (`--input`, `--output`). | picocli e commons-cli: uma dependência a mais para três argumentos. |
+| Linha de comando | Leitura manual dos argumentos | Só há um comando (`calcular`) e quatro opções (`--input` e `--output` obrigatórias; `--politica` e `--cambio` opcionais, DT-007). | picocli e commons-cli: uma dependência a mais para três argumentos. |
 | Empacotamento | `maven-shade-plugin`: um único jar executável | `java -jar` sem montar classpath; o README fica curto. | `exec:java`: obriga a ter Maven em quem só quer rodar. `jlink` e instaladores: fora do necessário. |
 
 **Fora da stack, de propósito:** Spring Boot, banco de dados, interface gráfica, framework de injeção de dependências, biblioteca de log.
@@ -42,7 +52,7 @@ args    JSON → valores brutos    Entrada → ResultadoGeral      ResultadoGera
 |---|---|---|
 | **CLI** | Lê os argumentos, chama os outros blocos, escolhe o código de saída e escreve mensagens de erro. Não conhece regra. | Leitor, Núcleo, Escritor |
 | **Leitor de entrada** | Converte o JSON em uma estrutura de **valores brutos**: cada campo vira "ausente", "nulo", texto, número (`BigDecimal`, com a indicação de que foi escrito como inteiro), booleano ou "outro tipo". Não decide se um valor é válido. Falha se o JSON for ilegível (inclusive número mal formado) ou tiver chave repetida; número bem formado de tamanho extremo **não** é falha: vira "número de tamanho extremo" (D-003). | Jackson |
-| **Núcleo** | Todas as regras RN-001 a RN-013: valida, aplica a ordem da seção 8 da spec, calcula e monta o resultado. Só usa a biblioteca padrão do Java. | nada externo |
+| **Núcleo** | Todas as regras RN-001 a RN-016: valida, aplica a ordem da seção 8 da spec, calcula e monta o resultado. Só usa a biblioteca padrão do Java. | nada externo |
 | **Escritor de saída** | Escreve o `ResultadoGeral` no formato da seção 4.2 da spec, com ordem de campos fixa e dois decimais. | Jackson |
 
 **Fronteiras.** O núcleo não sabe que existe JSON, arquivo ou linha de comando; recebe valores brutos e devolve um resultado. Isso tem duas consequências: (a) a validação da RN-012 (que é regra de negócio) mora no núcleo, e o leitor nunca decide que uma despesa é inválida; (b) qualquer regra pode ser testada sem montar JSON. Trocar o formato de entrada ou de saída mexe só nas bordas. Mudanças de política mexem só no núcleo (seção 4).
@@ -53,9 +63,9 @@ args    JSON → valores brutos    Entrada → ResultadoGeral      ResultadoGera
 
 | Passagem | Percorre | Executa (passos da spec) |
 |---|---|---|
-| **A. Elegibilidade** | Cada despesa, na ordem do arquivo, mantendo dois registros em memória: os `id` já vistos e as chaves de duplicata já preservadas | 1 validação (inclui `id` repetido, valor arredondado, estorno) → 2 competência, depois categoria → 3 nota fiscal → 4 duplicatas. A primeira etapa que recusa define o motivo e interrompe as seguintes. |
+| **A. Elegibilidade** | Cada despesa, na ordem do arquivo, mantendo dois registros em memória: os `id` já vistos e as chaves de duplicata já preservadas | 1 validação (inclui `id` repetido, valor arredondado, **conversão para reais, DT-014**, estorno) → 2 competência, depois categoria → 3 nota fiscal → 4 duplicatas. A primeira etapa que recusa define o motivo e interrompe as seguintes. |
 | **B. Viagem** | As despesas que sobreviveram à passagem A, agrupadas por categoria e data | Passo 5, primeira metade: se a condição `em_viagem` diverge dentro de um grupo, todo o grupo é recusado com `VIAGEM_INCONSISTENTE`. Precisa olhar o grupo inteiro antes de qualquer saldo ser consumido. |
-| **C. Limite e saldo** | As despesas restantes, na ordem do arquivo | Passo 5, segunda metade (determina o limite normal ou ampliado) e passo 6 (consome o saldo diário em alimentação e transporte; limita despesa a despesa em hospedagem). |
+| **C. Limite e saldo** | As despesas restantes, na ordem do arquivo | Passo 5, segunda metade (determina o limite normal ou ampliado) e passo 6 (consome o saldo diário nas categorias de periodicidade `dia`, como alimentação, transporte e representação; limita despesa a despesa nas de periodicidade `diaria`, a hospedagem; DT-013). |
 
 O passo 7 (registro) monta um resultado por despesa, na posição original, e calcula os totais. Despesa recusada em qualquer passagem não entra no saldo. Com a lista `despesas` vazia, as passagens não têm o que percorrer: o resultado sai vazio e os totais saem zerados.
 
@@ -68,7 +78,7 @@ Todos os tipos são imutáveis. Valores monetários são sempre `BigDecimal` em 
 | Tipo | Campos | Observação |
 |---|---|---|
 | `Bruto` | Uma de sete variantes: `Ausente`, `Nulo`, `Texto(String)`, `Numero(BigDecimal, escritoComoInteiro)`, `NumeroExtremo`, `Booleano(boolean)`, `Outro` (objeto ou lista) | O núcleo interpreta; o leitor só classifica. `Ausente` (chave inexistente) e `Nulo` (`null` explícito) são distintos porque a spec os trata de forma diferente (RN-012, AMB-021). `escritoComoInteiro` é verdadeiro só para número escrito sem parte decimal nem expoente, e existe para `quantidade_diarias` (RN-003, AMB-004). `NumeroExtremo` é o número bem formado que passa de um limite de tamanho da RN-012 (D-003, AMB-022); não carrega valor, porque criar um `BigDecimal` dele é justamente o risco. Para o núcleo ele é "um número que não pode ser lido": nunca é válido em `valor`, e em `quantidade_diarias` de hospedagem também não. |
-| `EntradaBruta` | colaborador.id, periodo.competencia, periodo.inicio, periodo.fim (todos `Bruto`), lista de `DespesaBruta` | Falhas no nível do arquivo viram `ErroDeEntrada` antes de existir `Entrada`. `colaborador.nome` e `colaborador.centro_custo` não são lidos nem validados (informativos). |
+| `EntradaBruta` | colaborador.id, periodo.competencia, periodo.inicio, periodo.fim (todos `Bruto`), lista de `DespesaBruta` | Falhas no nível do arquivo viram `ErroDeEntrada` antes de existir `Entrada`. `colaborador.nome` não é lido (informativo). **Desde o plano 1.4**, `colaborador.centro_custo` é lido como valor bruto (`EntradaBruta.centroCusto`) e nunca invalida a entrada; só escolhe a tabela quando há arquivo de política (RN-014, DT-013). |
 | `DespesaBruta` | posição (1, 2, ...), `Bruto` para cada campo da seção 4.1 da spec | Item da lista que não é objeto vira uma `DespesaBruta` com todos os campos `Ausente`. |
 | `Entrada` | colaboradorId, `Periodo` (inicio, fim, competencia como mês), lista de `DespesaBruta` | Existe só se o arquivo passou na validação de arquivo (RN-012). |
 
@@ -76,10 +86,10 @@ Todos os tipos são imutáveis. Valores monetários são sempre `BigDecimal` em 
 
 | Tipo | Campos | Para quê |
 |---|---|---|
-| `Categoria` | `ALIMENTACAO`, `TRANSPORTE_URBANO`, `HOSPEDAGEM` | Só as três categorias reembolsáveis (RN-009). |
+| `Categoria` | `ALIMENTACAO`, `TRANSPORTE_URBANO`, `HOSPEDAGEM` | **Plano 1.4:** só o rótulo das três categorias da v3 e a normalização do texto; a lista de categorias válidas vem da política (`RegraDeCategoria`, DT-013), como `representacao` e `coworking` (limite 0,00). |
 | `Despesa` | posição, id, data (`LocalDate`), categoria (texto em minúsculas), valor (escala 2), temNotaFiscal, emViagem (padrão falso), quantidadeDiarias (padrão 1; lida só em hospedagem), descrição e fornecedor (padrão texto vazio) | Despesa já validada e normalizada (passo 1). |
 | `ChaveDeDuplicata` | data, categoria, fornecedor, descrição, valor | Critério da RN-008. Como o valor está sempre em escala 2, a igualdade do `BigDecimal` é segura aqui. |
-| `Codigo` | `DADOS_INVALIDOS`, `VALOR_NEGATIVO`, `FORA_DA_COMPETENCIA`, `CATEGORIA_NAO_REEMBOLSAVEL`, `NOTA_FISCAL_AUSENTE`, `DUPLICATA`, `VIAGEM_INCONSISTENTE`, `SALDO_DIARIO_ESGOTADO`, `LIMITE_EXCEDIDO` (e `COMPETENCIA_INCONSISTENTE` para avisos) | Os códigos da seção 4.2 da spec, nada além. |
+| `Codigo` | `DADOS_INVALIDOS`, `VALOR_NEGATIVO`, `FORA_DA_COMPETENCIA`, `CATEGORIA_NAO_REEMBOLSAVEL`, `NOTA_FISCAL_AUSENTE`, `DUPLICATA`, `VIAGEM_INCONSISTENTE`, `SALDO_DIARIO_ESGOTADO`, `LIMITE_EXCEDIDO` (e `COMPETENCIA_INCONSISTENTE` e `CENTRO_CUSTO_SEM_POLITICA` para avisos), mais `COTACAO_INDISPONIVEL` (plano 1.4) | Os códigos da seção 4.2 da spec, nada além. |
 | `Motivo` | `Codigo`, descrição legível | **É o que carrega a justificativa.** Cada despesa não integral tem exatamente um. |
 | `Status` | `APROVADA_INTEGRAL`, `APROVADA_PARCIAL`, `RECUSADA` | Saem como `aprovada_integral`, `aprovada_parcial`, `recusada`. |
 
@@ -87,7 +97,7 @@ Todos os tipos são imutáveis. Valores monetários são sempre `BigDecimal` em 
 
 | Tipo | Campos |
 |---|---|
-| `ResultadoDespesa` | posição, id, data, categoria, valorOriginal, valorAprovado, valorRecusado, status, emViagem, limiteAplicado, lista de `Motivo` (vazia ou com um elemento). Os campos que a spec manda sair nulos quando não puderam ser lidos são nulos; `valorAprovado` e `valorRecusado` nunca são nulos. O que é nulo e o que é zero está na tabela "Nulo versus zero" da DT-011. |
+| `ResultadoDespesa` | posição, id, data, categoria, valorOriginal, valorAprovado, valorRecusado, status, emViagem, limiteAplicado, lista de `Motivo` (vazia ou com um elemento) e, só em moeda estrangeira, `Cambio` (moeda, valorNaMoeda, taxa, dataCotacao; plano 1.4, DT-014). Os campos que a spec manda sair nulos quando não puderam ser lidos são nulos; `valorAprovado` e `valorRecusado` nunca são nulos. O que é nulo e o que é zero está na tabela "Nulo versus zero" da DT-011. |
 | `Aviso` | `Codigo`, descrição |
 | `Totais` | quantidade, aprovadas integralmente, parcialmente, recusadas, totalAprovado, totalRecusado, totalEstornosIgnorados |
 | `ResultadoGeral` | colaboradorId, `Periodo`, lista de `Aviso`, lista de `ResultadoDespesa` (uma por despesa da entrada, na mesma ordem), `Totais` |
@@ -96,7 +106,9 @@ Todos os tipos são imutáveis. Valores monetários são sempre `BigDecimal` em 
 
 ## 4. Como a política é representada
 
-Os valores da política vivem em **um único objeto imutável, `Politica`, criado no código**, e o motor o recebe como argumento (não é variável global). A política v3 é uma instância.
+> **Plano 1.4:** esta seção descreve a política v3, que continua embutida (`Politica.v3()`). A política passou a ser lida também de arquivo, por centro de custo (`PoliticaDeReembolso`, DT-013), e os limites da v4 nunca ficam no código.
+
+Os valores da política vivem em **objetos imutáveis (`Politica`, agrupada em `PoliticaDeReembolso`)**, e o motor os recebe como argumento (não é variável global). A política v3 é uma instância criada no código; a v4 é criada a partir do arquivo.
 
 | Parâmetro | Valor | Origem na spec |
 |---|---|---|
@@ -152,6 +164,8 @@ Todas essas mudanças começam pela spec e por uma entrada no `DECISIONS.md`.
 
 ### DT-005 — Política em objeto no código, não em arquivo de configuração
 
+> **SUBSTITUÍDA pela DT-013 (plan 1.4, D-005).** Valeu para as T-001 a T-030.
+
 **Contexto:** Os limites poderiam ficar em um arquivo externo.
 **Decisão:** Um objeto `Politica` imutável, injetado no motor (seção 4).
 **Alternativa descartada:** Arquivo de configuração (JSON ou propriedades). Acrescentaria leitura, validação do próprio arquivo e um segundo formato de erro, para uma política que muda por decisão registrada na spec (e portanto por commit), não por operação.
@@ -170,6 +184,22 @@ Todas essas mudanças começam pela spec e por uma entrada no `DECISIONS.md`.
 **Decisão:** A classe da CLI é chamada por `main` e devolve um inteiro, para ser testada sem iniciar outra JVM. Códigos, confirmados pelo autor: **0** sucesso (inclusive com despesas recusadas e com lista de despesas vazia, que são resultado, não erro); **1** entrada inválida (arquivo de entrada inexistente, ilegível ou inválido no nível do arquivo, inclusive chave repetida e período inválido; mensagem em `stderr`, nenhum arquivo de saída criado); **2** uso incorreto (argumento faltando, desconhecido ou repetido, comando diferente de `calcular`, ou `--output` igual a `--input` para a entrada nunca ser sobrescrita; mensagem de uso em `stderr`, nada tocado em disco); **3** erro de gravação da saída ou erro interno inesperado.
 **Alternativa descartada:** Usar picocli (ver seção 1).
 **Consequência:** Os cenários de erro viram testes simples de integração da CLI. Os códigos são decisão técnica do plano, não da spec.
+
+**Extensão (plan 1.4, D-005 e D-006):** `calcular --input <f> --output <f> [--politica <f>] [--cambio <f>]`, opções em qualquer ordem, cada uma uma vez. Arquivo de política ou de câmbio inexistente, ilegível ou inválido → código 1, mensagem em `stderr`, nada gravado, antes de examinar qualquer despesa. `--output` igual a `--input`, `--politica` ou `--cambio` → código 2. Sem `--politica` vale a v3 embutida; sem `--cambio`, só BRL converte.
+
+### DT-013 — Política externa por centro de custo (substitui a DT-005)
+
+**Contexto:** a spec 2.0 (seção 4.3, RN-014, RN-016) exige política por centro de custo vinda de arquivo, categorias novas e categorias não reembolsáveis, sem limite fixo no código.
+**Decisão:** `PoliticaDeReembolso` guarda a política `padrao` e um mapa (ordenado) centro → `Politica`; cada `Politica` guarda fator, limiar e um mapa categoria → `RegraDeCategoria(limite, periodicidade)`. A categoria não declarada num centro herda a do padrão. Centro ausente ou desconhecido usa o padrão. Limite 0,00 = não reembolsável (passo 2). `LeitorDePolitica` lê por tokens do Jackson (chave repetida, `BigDecimal` pelo texto, tamanho extremo como na DT-012) e entrega a `PoliticaDeReembolso`. A política v3 é `PoliticaDeReembolso.v3()`; os construtores e métodos antigos de `Politica` continuam existindo para os testes do Desafio 1.
+**Alternativa descartada:** manter o enum de categorias e acrescentar `representacao` nele (limite continuaria no código).
+**Consequência:** mudar um limite é mudar o arquivo; categoria nova não toca o código.
+
+### DT-014 — Câmbio e conversão no passo 1
+
+**Contexto:** RN-015 e AMB-029 a AMB-035.
+**Decisão:** `TabelaDeCambio` (moeda → mapa ordenado data → taxa) devolve a cotação da data ou a mais recente anterior da própria moeda. A conversão usa `BigDecimal`: `valor_na_moeda` arredondado a 2 casas (HALF_UP), × taxa, arredondado a 2 casas (HALF_UP). O `Processador` recebe a tabela; o núcleo continua sem I/O. O leitor de câmbio tem as mesmas garantias do de política.
+**Alternativa descartada:** converter na CLI ou no leitor (a regra teria de existir fora do núcleo).
+**Consequência:** nota fiscal, estorno, duplicata, limites, saldos e totais já trabalham em reais, sem mudança além do passo 1.
 
 ### DT-008 — Empacotamento em jar único
 
@@ -297,12 +327,16 @@ Se excedeu, a folha é `NumeroExtremo`; senão, `Numero(valor, escritoComoInteir
 | RN-011 | `Rn011ArredondamentoTest` | 33,333; 33,335; 33,3349; 0,005; 0,004; 100,004; 100,005; −0,005 (vira −0,01, `VALOR_NEGATIVO`, total −0,01); −45,005; ±0,004 (`DADOS_INVALIDOS`); os mesmos valores lidos do JSON, para provar que o leitor não passa por `double` |
 | RN-012 | `Rn012ValidacaoDaEntradaTest` | `valor` sem leitura (ausente, `null`, texto) com 0,00 em aprovado e recusado e totais sem contribuição; valor zero; `id` repetido em três variantes (conteúdo diferente, idêntico, três ocorrências); primeira ocorrência recusada por outro motivo; `id` repetido não consome saldo; `descricao`, `fornecedor` e `em_viagem` ausentes, `null` e de tipo errado; `inicio` posterior a `fim` e `inicio` igual a `fim`; `competencia` ausente, `null`, número, `2026-7`, `2026-13`, `2026-00` e `julho de 2026`; datas de período inválidas; `despesas` ausente, `null` ou não lista; lista vazia; item de `despesas` que não é objeto; `colaborador.id` ausente, `null` e numérico (`417`); `colaborador` e `periodo` ausentes, `null` ou que não sejam objetos (texto, lista); `colaborador.nome` e `colaborador.centro_custo` de qualquer tipo sem efeito |
 | RN-013 | `Rn013IntegridadeDoResultadoTest` | Mesma quantidade e ordem de resultados; `status` integral se e só se sem motivo; um motivo nos demais; contagens somam o total; somas dos totais; duas execuções idênticas; exemplo oficial com 14 resultados (3 + 4 + 7); lista vazia com totais zerados |
+| RN-014 (plano 1.4) | `PoliticaDeReembolsoTest`, `LeitorDePoliticaTest`, `Rn014PoliticaPorCentroDeCustoTest`, `Rn014ArquivoRealDoEnvelopeTest` | Tabela do centro; centro desconhecido, ausente, `null`, vazio, de outro tipo e de outra caixa usam o padrão com aviso; categoria não declarada cai no padrão; limite 0,00 não reembolsável; arquivo de política inválido; v4 real do envelope |
+| RN-015 (plano 1.4) | `TabelaDeCambioTest`, `LeitorDeCambioTest`, `Rn015MoedaEConversaoTest`, `Rn015MoedaBordasTest`, `EscritorDeSaidaCambioTest` | Moeda ausente, `BRL`, minúscula e inválida; cotação da data, sábado, antes e depois do arquivo; sem cotação; dois arredondamentos; converte para zero; estorno com e sem cotação; nota, duplicata, limite e saldo em reais; ordem após a conversão; campos de câmbio na saída |
+| RN-016 (plano 1.4) | `Rn016RepresentacaoTest` | Limite 300,00/450,00 do centro, saldo diário, viagem, não reembolsável fora do centro |
+| Aceite do envelope (plano 1.4) | `CliEnvelopeTest`, `EnvelopeV4Test` | Opções `--politica` e `--cambio`; tabelas 7.3.1 a 7.3.3 com resultados escritos à mão em `src/test/resources` |
 
 **Testes transversais** (além das regras):
 
 - **`OrdemDasRegrasSecao8Test`:** `id` antes de duplicata; nota antes de duplicata; nota antes de limite; recusadas não consomem saldo; viagem verificada no grupo inteiro antes do saldo; primeiro impedimento define o motivo (despesa fora do período e sem nota); validação do arquivo antes do passo 1.
 - **`PoliticaTest`:** 60,00, 80,00, 250,00, fator 1,50 (resultando em 90,00, 120,00, 375,00) e limiar 100,00.
-- **`LeitorDeEntradaTest` e `EscritorDeSaidaTest`:** classificação de tipos (`Ausente` contra `Nulo`); número escrito como inteiro contra `2.0`, `2e0` e `1E2`; JSON malformado; texto depois do JSON; chave repetida na raiz, em `colaborador`, em `periodo` e em uma despesa; `colaborador.nome` e `colaborador.centro_custo` com qualquer tipo, sem efeito; ordem dos campos; duas casas decimais; `null`; acentos em UTF-8.
+- **`LeitorDeEntradaTest` e `EscritorDeSaidaTest`:** classificação de tipos (`Ausente` contra `Nulo`); número escrito como inteiro contra `2.0`, `2e0` e `1E2`; JSON malformado; texto depois do JSON; chave repetida na raiz, em `colaborador`, em `periodo` e em uma despesa; `colaborador.nome` com qualquer tipo, sem efeito, e `colaborador.centro_custo` de qualquer tipo entregue bruto e sem invalidar a entrada (plano 1.4; só tem efeito com arquivo de política); ordem dos campos; duas casas decimais; `null`; acentos em UTF-8.
 - **`CliTest` (integração da CLI):** sucesso; lista de despesas vazia (código 0 e saída gravada); argumento faltando (2); arquivo inexistente (1); entrada inválida sem saída criada (1), incluindo chave repetida e `competencia` inválida; diretório de saída inexistente (3); saída sobrescrita.
 - **Propriedades sobre o exemplo oficial:** `aprovado + recusado = original` e soma dos positivos 1861,84 = 585,43 + 1276,41.
 

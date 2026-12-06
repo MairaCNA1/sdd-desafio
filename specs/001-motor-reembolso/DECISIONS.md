@@ -10,6 +10,128 @@ Ordem cronológica inversa: a mais recente primeiro.
 
 ---
 
+## D-006 — Despesas em moeda estrangeira: conversão pela taxa da data (RN-015, AMB-029 a AMB-035) · `2026-12-06`
+
+**Data da decisão:** 2026-12-06.
+
+**Gatilho:** requisito B do envelope lacrado (`exemplos/envelope/00-ENVELOPE-LACRADO.md`): "a entrada
+agora pode trazer um campo `moeda` (ISO 4217); quando ausente, assume-se `BRL`"; "a conversão usa a
+taxa da data da despesa, não a taxa de hoje"; "os limites da política são sempre em BRL". O
+`cambio.json` do envelope só traz cotações de dias úteis, só `USD` e `EUR`, e a entrada traz uma
+despesa em `GBP` (sem cotação) e uma em sábado.
+
+**Decisões** (cada uma com alternativas e justificativa na seção 6 da spec 2.0):
+
+| AMB | Decisão |
+|---|---|
+| AMB-029 | `moeda` ausente = `BRL`; presente deve ser texto de três letras (sem distinção de caixa); outra coisa, inclusive `null`, é `DADOS_INVALIDOS`. Sem lista ISO fixa. |
+| AMB-030 | Cotação da data da despesa; sem ela, a mais recente anterior, de qualquer idade; nenhuma anterior: recusa. A data usada sai em `data_cotacao`. |
+| AMB-031 | **Código novo `COTACAO_INDISPONIVEL`** para moeda sem cotação utilizável; `valor_original` nulo, aprovado e recusado 0,00. Alternativa descartada: reaproveitar `DADOS_INVALIDOS` (como na D-001). |
+| AMB-032 | A taxa é "reais por uma unidade"; `moeda_base` deve ser `BRL`. |
+| AMB-033 | Dois arredondamentos (valor na moeda e produto pela taxa), metade para cima. |
+| AMB-034 | A conversão ocorre no passo 1 (depois do valor zero, antes do estorno); nota fiscal, estorno, limites, saldos e totais em reais; duplicata compara moeda e valor na moeda. |
+| AMB-035 | Valores monetários da saída em reais; campos `moeda`, `valor_na_moeda`, `taxa_cambio` e `data_cotacao` só em despesa de moeda estrangeira, para a saída em reais não mudar. |
+| Item C | **Fora de escopo** (spec, seção 3): a fila de aprovação manual acima de R$ 500 não é implementada. |
+
+**Decisões tomadas pelo agente de implementação.** O autor autorizou decidir, de forma justificada, o
+que não mudasse materialmente o contrato (mensagem de 2026-12-06). Foram tomadas pelo agente:
+AMB-030 (que a taxa anterior de qualquer idade vale), AMB-031 (código novo) e AMB-033 (dois
+arredondamentos). O autor pode reverter qualquer uma delas; reverter AMB-031 muda só o código de
+motivo (um enum e um texto).
+
+**O que mudou na spec** (1.4 → 2.0): seção 3 (nada de câmbio automático; item C fora), 4.1 (`moeda`,
+`valor`), 4.2 (campos de câmbio, `COTACAO_INDISPONIVEL`, totais em reais), 4.3 (formato do arquivo de
+câmbio), RN-005, RN-008, RN-010, RN-011, RN-012, **RN-015 (nova)**, seção 7.3, seção 8 (passo 1),
+seção 9.
+
+**O que isso invalidou:** a linha "Não converte moedas; todos os valores são reais" (seção 3, v1.4).
+Nenhum resultado do Desafio 1: sem `moeda` tudo é `BRL`, e a saída em reais não ganha campos.
+
+**Tasks afetadas:** T-035 (câmbio), T-036 (moeda e conversão), T-037 (saída), T-038 (CLI), T-039
+(aceite). Nenhuma task do Desafio 1 foi reaberta.
+
+**Casos de teste:** cotações do `cambio.json` (14/07, 15/07, 20/07, 21/07), sábado 18/07 (usa 17/07),
+GBP, antes da primeira e depois da última cotação, moeda que falta numa data, arredondamento dos dois
+passos, converte-para-zero, estorno em moeda, duplicata em moeda, `moeda` inválida, nota e limite em
+reais, ordem do passo 1, arquivo de câmbio inválido.
+
+**Custo:** uma classe nova no núcleo (`TabelaDeCambio`), uma de leitura, um passo novo na passagem A,
+campos novos em `Despesa`, `ResultadoDespesa` e no escritor; a ordem da passagem A continua em um só
+lugar (DT-001) e ganhou uma linha.
+
+---
+
+## D-005 — Política externa por centro de custo (RN-014, RN-016, AMB-023 a AMB-028, AMB-036 a AMB-038) · `2026-12-06`
+
+**Data da decisão:** 2026-12-06.
+
+**Gatilho:** requisito A do envelope lacrado: "os limites passam a variar por centro de custo ... o
+motor precisa ler a política de fora" (`exemplos/envelope/politica-v4.json`); `CC-COMERCIAL` ganha
+`representacao` (300 por dia); `CC-ENG-PLATAFORMA` não reembolsa hospedagem; "centros sem entrada
+usam a política padrão". O próprio `exemplos/despesas-exemplo.json` declara `CC-ENG-PLATAFORMA`.
+
+**Decisões** (cada uma com alternativas e justificativa na seção 6 da spec 2.0):
+
+| AMB | Decisão |
+|---|---|
+| AMB-023 | Centro não cadastrado: bloco `padrao` inteiro e aviso `CENTRO_CUSTO_SEM_POLITICA`, só se o arquivo tem ao menos um centro cadastrado. |
+| AMB-024 | Centro ausente, `null`, vazio ou de tipo errado = "não informado" (padrão e aviso); nunca invalida a entrada; comparação exata. |
+| AMB-025 | **Categoria que o centro não declara cai no `padrao`**; só `limite 0.00` explícito nega. Alternativa descartada: a tabela do centro substitui o padrão. **A confirmar com o financeiro.** |
+| AMB-026 | Limite `0.00` = categoria fora da política: `CATEGORIA_NAO_REEMBOLSAVEL`, passo 2, `limite_aplicado` nulo. |
+| AMB-027 | `representacao` usa o mecanismo de saldo diário, com viagem e nota fiscal como qualquer categoria. |
+| AMB-028 | `periodicidade`: `dia` (saldo diário) ou `diaria` (por despesa × `quantidade_diarias`); hospedagem deve ser `diaria`, as outras `dia`. |
+| AMB-036 | `--politica` e `--cambio` opcionais; sem política vale a v3 embutida (preserva o contrato e os resultados da 1.4); arquivo inválido ou inexistente: código 1. |
+| AMB-037 | A seção 7.1 vale sem arquivo de política; a seção 7.3.1 traz o exemplo oficial com a política v4. |
+| AMB-038 | `vigencia` é informativa. |
+| (T-033) | Ordem dos avisos na saída: `COMPETENCIA_INCONSISTENTE`, depois `CENTRO_CUSTO_SEM_POLITICA` (seção 4.2). Centro `""` ou só espaços nunca casa com centro cadastrado: vale "não informado" mesmo que o arquivo cadastre um centro de nome vazio. Decisões do agente, por parecer do `sdd-reviewer`. |
+| (T-036) | `moeda` aceita só letras ASCII `A-Z` e `a-z` (três); letras acentuadas e outros símbolos são `DADOS_INVALIDOS`. Detalhe de AMB-029, decisão do agente; agora também escrito na spec (AMB-029 e seção 4.1). |
+| (auditoria final) | Despesa de moeda estrangeira recusada por **valor zero** ou por **conversão que dá 0,00** sai com `valor_original` nulo, aprovado e recusado 0,00, `moeda` e `valor_na_moeda` preenchidos e `taxa_cambio` e `data_cotacao` nulos (a conversão não terminou). Lacuna da spec 2.0 descoberta na auditoria: o código já fazia assim e os testes já fixavam; a spec (4.2, AMB-035, 7.3.4) passou a dizer. Diferente do zero em `BRL`, que sai com 0,00 (RN-012). Decisão do agente; o autor pode preferir `valor_original` 0,00, o que mudaria o código e dois testes. |
+| AMB-039 | (acrescentada na T-032, por parecer do `sdd-reviewer`) "inteiro" e "no máximo duas casas" valem pelo texto escrito, como na RN-003: percentual `50.0` e limite `60.000` são inválidos. Decisão do agente; o autor pode reverter. |
+
+**Decisões tomadas pelo agente de implementação:** AMB-025, AMB-026 e AMB-036 (por autorização do
+autor, com justificativa). O autor pode reverter; a AMB-025 é a de maior efeito financeiro.
+
+**O que mudou na spec** (1.4 → 2.0): cabeçalho e resumo das mudanças, seção 1, 4.1 (`centro_custo`),
+4.2 (`limite_aplicado`, aviso novo), **4.3 (nova: arquivos de política e de câmbio)**, RN-001 a RN-003
+e RN-005/RN-006 (números são os da política padrão), RN-009 (categorias da política aplicada), RN-012,
+RN-013, **RN-014 e RN-016 (novas)**, AMB-023 a AMB-039, seções 7, 8, 9 e 10.
+
+**O que isso invalidou:**
+
+- **D-002, confirmação 2** ("`colaborador.centro_custo` é informativo, não é lido nem validado"): com
+  arquivo de política o centro escolhe a tabela. Sem arquivo continua sem efeito, qualquer que seja o tipo.
+- **Plan DT-005** ("política em objeto no código, não em arquivo"): substituída pela DT-013 (plano 1.4);
+  a v3 continua sendo um objeto embutido, e o arquivo é a segunda forma de criar a política.
+- **Plan DT-007**: o código de saída 1 passa a incluir arquivo de política ou de câmbio inválido.
+- **CLAUDE.md** ("fora de escopo: arquivo de configuração da política"): já ajustado (commit
+  `e1330b3`); a linha "Política (60/80/250 ...) em um único objeto `Politica`" e as referências à spec 1.4
+  são ajustadas junto com a atualização formal.
+- **Testes do Desafio 1 que descrevem o contrato antigo** (alterados só nesta parte, sem mudar nenhum
+  resultado esperado de regra): o teste de `Codigo` em `ModeloTest` ("exatamente os códigos da seção
+  4.2", agora com `COTACAO_INDISPONIVEL` e `CENTRO_CUSTO_SEM_POLITICA`), a sanidade do gerador em
+  `PropriedadesGeraisTest` (só ignora os dois códigos novos, que o gerador de despesas em BRL não
+  produz; nenhuma propriedade foi relaxada), o teste de `LeitorDeEntradaTest` que dizia que
+  `centro_custo` de qualquer tipo "não tem efeito" (D-002, confirmação 2; agora só `nome` não tem
+  efeito e outro teste confere a entrega bruta de `centro_custo`) e as asserções do `CliTest` sobre a
+  mensagem de uso. Também receberam acréscimos, sem tocar em nenhum caso existente: `ElegivelDeTeste`
+  (sobrecargas novas com `Politica`) e `Rn009CategoriasTest` (testes novos no fim, da T-031). O exemplo oficial, a tabela 7.2 e todos os testes das RN-001 a RN-013
+  continuam valendo sem alteração, porque a política v3 embutida é o comportamento sem argumentos.
+
+**Tasks afetadas:** T-031 a T-034 (política, leitor, centro de custo, categorias), T-038 (CLI), T-039
+(aceite), T-040 (documentação). Nenhuma task do Desafio 1 foi reaberta.
+
+**Casos de teste:** os de RN-014 e RN-016 (centros do `politica-v4.json`, centro desconhecido,
+ausente, `null`, vazio, tipo errado, `cc-comercial`, `CC-ADM` sem hospedagem, `CC-ENG-PLATAFORMA`
+hospedagem), arquivo de política válido e inválido (campo a campo), exemplo oficial com a política v4
+(seção 7.3.1), os dois arquivos de despesas do envelope (7.3.2 e 7.3.3), regressão do exemplo oficial
+sem política (7.1).
+
+**Custo:** o `Politica` virou um conjunto de regras por categoria (com compatibilidade para a v3); uma
+classe de seleção por centro de custo; um leitor novo; `LimiteDaDespesa`, `PassagemC` e
+`ValidacaoDeCategoria` deixaram de decidir por um enum fixo de três categorias.
+
+---
+
 ## D-004 — Consistência de viagem também na hospedagem (RN-006, AMB-009) · `2026-12-05`
 
 **Data da decisão:** 2026-12-05.
