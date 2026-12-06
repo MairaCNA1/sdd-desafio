@@ -503,7 +503,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Commit:** `639e5e2`
   - **Evidência (2026-12-05, Java 21):** `mvn test -Dgroups=RN-001` ... `RN-013` executaram, cada uma, ao menos um teste e passaram sem falhas nem erros: RN-001 38, RN-002 25, RN-003 94, RN-004 86, RN-005 49, RN-006 57, RN-007 56, RN-008 33, RN-009 54, RN-010 43, RN-011 105, RN-012 397, RN-013 59 testes. Suíte completa: 846 testes.
 
-- [ ] **T-030** — Jar executável e documentação de uso
+- [x] **T-030** — Jar executável e documentação de uso
   - **Objetivo:** confirmar `mvn package` e `java -jar target/motor-reembolso.jar calcular --input
     ... --output ...` com o exemplo oficial; atualizar o `README.md` com como compilar, testar e
     rodar; no `CLAUDE.md`, trocar os comandos "previstos" pelos comandos verificados e remover o
@@ -513,7 +513,8 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Concluída quando:** a partir de um clone limpo, os comandos do README geram um
     `resultado.json` igual ao esperado de T-027; `CLAUDE.md` sem a marca "previstos".
   - **Verificar:** `mvn clean package` · `java -jar target/motor-reembolso.jar calcular --input exemplos/despesas-exemplo.json --output resultado.json`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `94bbb37`
+  - **Evidência (2026-12-05, Java 21):** `mvn clean verify`: 846 testes, 0 falhas, BUILD SUCCESS; `java -jar target/motor-reembolso.jar calcular --input exemplos/despesas-exemplo.json --output <saída>` terminou com código 0 e a saída conferiu com `src/test/resources/exemplo-oficial-esperado.json` (14 ids na ordem; totais 585,43 / 1276,41 / −45,00). Códigos pelo jar: sem argumentos, sem `--output` e comando errado → 2; entrada inexistente e JSON ilegível → 1 (sem saída); diretório de saída inexistente → 3; lista vazia → 0.
 
 ---
 
