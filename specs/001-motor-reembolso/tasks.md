@@ -490,7 +490,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test`
   - **Commit:** `41399d4`
 
-- [ ] **T-029** — Execução por regra (`@Tag`) e propriedades gerais
+- [x] **T-029** — Execução por regra (`@Tag`) e propriedades gerais
   - **Objetivo:** garantir que cada `RN-001` a `RN-013` roda e passa isoladamente por tag e que as
     propriedades transversais estão testadas (cada despesa uma vez na saída; só o primeiro
     impedimento é informado). Sem teste automático de guarda arquitetural (DT-009): a conferência é
@@ -500,7 +500,8 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Concluída quando:** `mvn test -Dgroups=RN-001` … `-Dgroups=RN-013` executam ao menos um teste
     cada e passam; matriz de cobertura sem célula vazia.
   - **Verificar:** `mvn test -Dgroups=RN-001` (repetir de 001 a 013)
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `639e5e2`
+  - **Evidência (2026-12-05, Java 21):** `mvn test -Dgroups=RN-001` ... `RN-013` executaram, cada uma, ao menos um teste e passaram sem falhas nem erros: RN-001 38, RN-002 25, RN-003 94, RN-004 86, RN-005 49, RN-006 57, RN-007 56, RN-008 33, RN-009 54, RN-010 43, RN-011 105, RN-012 397, RN-013 59 testes. Suíte completa: 846 testes.
 
 - [ ] **T-030** — Jar executável e documentação de uso
   - **Objetivo:** confirmar `mvn package` e `java -jar target/motor-reembolso.jar calcular --input
@@ -544,10 +545,10 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 
 | Regra da spec | Task(s) | Teste (classe) | Commit |
 |---|---|---|---|
-| RN-001 Alimentação, saldo diário | T-020 | `Rn001AlimentacaoSaldoDiarioTest` | `c04bf7e` |
-| RN-002 Transporte, saldo diário | T-021 | `Rn002TransporteSaldoDiarioTest` | `6d91dfc` |
+| RN-001 Alimentação, saldo diário | T-020, T-029 | `Rn001AlimentacaoSaldoDiarioTest`, `PropriedadesGeraisTest` | `c04bf7e`, `639e5e2` |
+| RN-002 Transporte, saldo diário | T-021, T-029 | `Rn002TransporteSaldoDiarioTest`, `PropriedadesGeraisTest` | `6d91dfc`, `639e5e2` |
 | RN-003 Hospedagem por diária | T-009 (validação), T-019 (limite) | `Rn003HospedagemPorDiariaTest` | `b1a2560`, `59d434a` |
-| RN-004 Reembolso parcial | T-019, T-020, T-021 | `Rn004ReembolsoParcialTest` | `59d434a`, `c04bf7e`, `6d91dfc` |
+| RN-004 Reembolso parcial | T-019, T-020, T-021, T-029 | `Rn004ReembolsoParcialTest`, `PropriedadesGeraisTest` | `59d434a`, `c04bf7e`, `6d91dfc`, `639e5e2` |
 | RN-005 Nota fiscal | T-015 | `Rn005NotaFiscalTest` | `10a181b` |
 | RN-006 Viagem | T-018, T-019, T-020, T-021 | `Rn006ViagemTest` | `6185206`, `59d434a`, `c04bf7e`, `6d91dfc` |
 | RN-007 Competência | T-008 (aviso), T-013 (data) | `Rn007CompetenciaTest` | `7b2e22b`, `2a6dbf6` |
@@ -556,7 +557,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | RN-010 Estornos | T-012 | `Rn010EstornosTest` | `ec1ac30` |
 | RN-011 Arredondamento | T-004, T-006, T-011, T-012 | `Rn011ArredondamentoTest` | `5ef6d59`, `aac4437`, `66e1b22`, `ec1ac30` |
 | RN-012 Validação da entrada | T-005, T-006, T-007, T-009, T-010, T-011, T-017, T-022, T-026 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest`, `CliTest` | `d2a3012`, `aac4437`, `a4094bc`, `b1a2560`, `8f7da37`, `66e1b22`, `a9ae08d`, `411b373`, `2790e1f` |
-| RN-013 Integridade do resultado | T-007, T-022, T-024, T-027 | `Rn013IntegridadeDoResultadoTest`, `EscritorDeSaidaTest`, `ExemploOficialTest` | `a4094bc`, `411b373`, `3a142b2`, `1abfeb5` |
+| RN-013 Integridade do resultado | T-007, T-022, T-024, T-027, T-029 | `Rn013IntegridadeDoResultadoTest`, `EscritorDeSaidaTest`, `ExemploOficialTest`, `PropriedadesGeraisTest` | `a4094bc`, `411b373`, `3a142b2`, `1abfeb5`, `639e5e2` |
 
 ### Ambiguidades e decisões
 
@@ -576,21 +577,21 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | AMB-016 Dia da semana e plantão | T-020 | `Rn001AlimentacaoSaldoDiarioTest` (`d-012`) | `c04bf7e` |
 | AMB-017 Hospedagem por despesa | T-019 | `Rn003HospedagemPorDiariaTest` | `59d434a` |
 | AMB-018 Entrada inválida e `id` repetido | T-006, T-007, T-010, T-017, T-022 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest` | `aac4437`, `a4094bc`, `8f7da37`, `a9ae08d`, `411b373` |
-| AMB-019 Um motivo por despesa | T-017, T-022 | `OrdemDasRegrasSecao8Test`, `Rn013...` | `a9ae08d`, `411b373` |
+| AMB-019 Um motivo por despesa | T-017, T-022, T-029 | `OrdemDasRegrasSecao8Test`, `Rn013...`, `PropriedadesGeraisTest` | `a9ae08d`, `411b373`, `639e5e2` |
 | AMB-020 Valor ilegível | T-011 | `Rn012ValidacaoDaEntradaTest` | `66e1b22` |
-| AMB-021 Campos opcionais | T-009 | `Rn012ValidacaoDaEntradaTest` | |
+| AMB-021 Campos opcionais | T-009 | `Rn012ValidacaoDaEntradaTest` | `b1a2560` |
 | AMB-022 Número de tamanho extremo (D-003) | T-006 (ajuste), T-011, T-012, T-022 | `LeitorDeEntradaTest`, `Rn012ValidacaoDaEntradaTest`, `Rn010EstornosTest`, `Rn013...` | `aac4437`, `66e1b22`, `ec1ac30`, `411b373` |
 | D-003 (limites de tamanho dos números) | T-011, T-012, T-022 | `LeitorDeEntradaTest`, `Rn012...`, `Rn010...`, `Rn013...` | `66e1b22`, `ec1ac30`, `411b373` |
 | D-004 (consistência de viagem também na hospedagem) | T-018 | `Rn006ViagemTest` (`rn006_hospedagem_tambem`) | `6185206` |
 | D-001 (NF antes de duplicata; `id` repetido) | T-010, T-016, T-017 | `Rn008...`, `Rn012...`, `OrdemDasRegrasSecao8Test` | `8f7da37`, `57e21d8`, `a9ae08d` |
-| D-002 PD-1 (valor ilegível) | T-011 | `Rn012ValidacaoDaEntradaTest` | |
-| D-002 PD-2 (opcionais) | T-005, T-009 | `Rn012...`, `LeitorDeEntradaTest` | |
-| D-002 PD-3 (`quantidade_diarias` inteiro) | T-005, T-009 | `Rn003...`, `LeitorDeEntradaTest` | |
-| D-002 PD-4 (chave repetida) | T-006, T-026 | `LeitorDeEntradaTest`, `CliTest` | |
-| D-002 PD-5 (`competencia`) | T-007, T-008 | `Rn012...`, `Rn007...` | |
-| D-002 PD-6 (empate negativo) | T-004, T-012 | `Rn011...`, `Rn010...` | |
-| D-002 PD-7 (lista vazia) | T-007, T-024, T-026 | `Rn012...`, `EscritorDeSaidaTest`, `CliTest` | |
-| D-002 confirmações 1 a 4 e complemento (estrutura) | T-007, T-009, T-011 | `Rn012...`, `Rn003...`, `Rn011...` | |
+| D-002 PD-1 (valor ilegível) | T-011 | `Rn012ValidacaoDaEntradaTest` | `66e1b22` |
+| D-002 PD-2 (opcionais) | T-005, T-009 | `Rn012...`, `LeitorDeEntradaTest` | `d2a3012`, `b1a2560` |
+| D-002 PD-3 (`quantidade_diarias` inteiro) | T-005, T-009 | `Rn003...`, `LeitorDeEntradaTest` | `d2a3012`, `b1a2560` |
+| D-002 PD-4 (chave repetida) | T-006, T-026 | `LeitorDeEntradaTest`, `CliTest` | `aac4437`, `2790e1f` |
+| D-002 PD-5 (`competencia`) | T-007, T-008 | `Rn012...`, `Rn007...` | `a4094bc`, `7b2e22b` |
+| D-002 PD-6 (empate negativo) | T-004, T-012 | `Rn011...`, `Rn010...` | `5ef6d59`, `ec1ac30` |
+| D-002 PD-7 (lista vazia) | T-007, T-024, T-026 | `Rn012...`, `EscritorDeSaidaTest`, `CliTest` | `a4094bc`, `3a142b2`, `2790e1f` |
+| D-002 confirmações 1 a 4 e complemento (estrutura) | T-007, T-009, T-011 | `Rn012...`, `Rn003...`, `Rn011...` | `a4094bc`, `b1a2560`, `66e1b22` |
 | Exemplo oficial (tabela 7.1) | T-027 | `ExemploOficialTest` | `1abfeb5` |
 | Tabela 7.2 completa | T-028 | `Tabela72VariacoesTest` (uma linha por método, tabela abaixo) | `41399d4` |
 
