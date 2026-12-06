@@ -443,7 +443,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=CliTest`
   - **Commit:** `6476004`
 
-- [ ] **T-026** — CLI: leitor + núcleo + escritor e códigos de saída
+- [x] **T-026** — CLI: leitor + núcleo + escritor e códigos de saída
   - **Objetivo:** ligar os quatro blocos: ler, calcular, serializar e só então gravar. Código 0
     em sucesso (inclusive com despesas recusadas e com lista vazia); 1 para entrada inexistente,
     ilegível ou inválida no nível do arquivo (nenhum arquivo de saída criado, mensagem legível em
@@ -458,7 +458,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     numérico, `periodo` não objeto → 1 e nenhuma saída criada; diretório de saída inexistente → 3;
     saída existente sobrescrita; a entrada nunca é alterada.
   - **Verificar:** `mvn test -Dtest=CliTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `2790e1f`
 
 - [ ] **T-027** — Exemplo oficial de ponta a ponta com resultado escrito à mão
   - **Objetivo:** escrever **à mão**, a partir da tabela 7.1 da spec (nunca gerado pelo programa),
@@ -555,7 +555,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | RN-009 Categorias | T-014 | `Rn009CategoriasTest` | `bc72d0f` |
 | RN-010 Estornos | T-012 | `Rn010EstornosTest` | `ec1ac30` |
 | RN-011 Arredondamento | T-004, T-006, T-011, T-012 | `Rn011ArredondamentoTest` | `5ef6d59`, `aac4437`, `66e1b22`, `ec1ac30` |
-| RN-012 Validação da entrada | T-005, T-006, T-007, T-009, T-010, T-011, T-017, T-022, T-026 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest`, `CliTest` | |
+| RN-012 Validação da entrada | T-005, T-006, T-007, T-009, T-010, T-011, T-017, T-022, T-026 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest`, `CliTest` | `d2a3012`, `aac4437`, `a4094bc`, `b1a2560`, `8f7da37`, `66e1b22`, `a9ae08d`, `411b373`, `2790e1f` |
 | RN-013 Integridade do resultado | T-007, T-022, T-024, T-027 | `Rn013IntegridadeDoResultadoTest`, `EscritorDeSaidaTest`, `ExemploOficialTest` | |
 
 ### Ambiguidades e decisões
