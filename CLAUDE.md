@@ -80,6 +80,7 @@ rodar com JDK 21: confira `mvn -v`.
 
 - O que a seção 3 da `spec.md` declara fora de escopo.
 - Spring Boot, banco de dados, interface gráfica, framework de injeção de dependências,
-  biblioteca de log, arquivo de configuração da política.
+  biblioteca de log. (O arquivo externo de política e a tabela de câmbio, exigidos pelo
+  Desafio 2, deixam de estar fora de escopo; o formato e as regras virão da spec, não deste arquivo.)
 - Qualquer regra, campo ou funcionalidade que não esteja na spec 1.4: se parecer necessária,
   pare e me avise (é bug de spec).
