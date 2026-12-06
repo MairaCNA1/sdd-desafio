@@ -318,7 +318,7 @@ class OrdemDasRegrasSecao8Test {
     @Tag("RN-005")
     @Tag("RN-008")
     @Tag("RN-001")
-    @DisplayName("RN-001/AMB-015: despesas recusadas (sem nota, duplicata, categoria) não consomem o saldo do dia: a elegível seguinte recebe os 60,00 inteiros")
+    @DisplayName("RN-001/AMB-015: despesas recusadas (sem nota, duplicata, categoria) não consomem o saldo do dia: só b consome; a elegível seguinte, e, recebe os 30,00 que sobram")
     void ordem_recusadas_nao_consomem_saldo() {
         List<ResultadoDespesa> r = processar(
                 d("a", "2026-07-07", "alimentacao", "150.00", false, false),
