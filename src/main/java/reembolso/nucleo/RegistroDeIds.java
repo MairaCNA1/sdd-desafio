@@ -7,7 +7,7 @@ import reembolso.entrada.Bruto;
 import reembolso.entrada.DespesaBruta;
 
 /**
- * Passo 1b: {@code id} repetido (spec 1.2, seção 8, passo 1; RN-012, AMB-018, D-001; T-009/T-010).
+ * Passo 1b: {@code id} repetido (spec 1.4, seção 8, passo 1; RN-012, AMB-018, D-001; T-009/T-010).
  *
  * <p>Mantém os {@code id} já vistos na execução, na ordem do arquivo. A primeira ocorrência
  * reserva o {@code id} mesmo que seja recusada depois por outro motivo (a recusa não libera o

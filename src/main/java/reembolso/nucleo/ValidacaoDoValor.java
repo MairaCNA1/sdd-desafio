@@ -3,7 +3,7 @@ package reembolso.nucleo;
 import java.math.BigDecimal;
 
 /**
- * Passo 1c: o {@code valor} lido, depois de arredondado, não pode ser zero (spec 1.3, seção 8,
+ * Passo 1c: o {@code valor} lido, depois de arredondado, não pode ser zero (spec 1.4, seção 8,
  * passo 1; RN-011, RN-012; D-002, confirmação 4; T-011).
  *
  * <p>Recebe a despesa que já passou nos campos e tipos (passo 1a, {@link ValidacaoDeCampos}).

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import reembolso.entrada.Bruto;
 
 /**
- * Valores que saem no resultado de uma despesa recusada por dados inválidos (spec 1.3, RN-012,
+ * Valores que saem no resultado de uma despesa recusada por dados inválidos (spec 1.4, RN-012,
  * AMB-020, AMB-022, seção 4.2; plan.md, DT-011 "Nulo versus zero"; T-011).
  *
  * <ul>

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 /**
- * Passo 1d: valor negativo depois de arredondado é estorno e é recusado (spec 1.3, seção 8, passo
+ * Passo 1d: valor negativo depois de arredondado é estorno e é recusado (spec 1.4, seção 8, passo
  * 1; RN-010, RN-011; AMB-013, AMB-014, PD-6; T-012).
  *
  * <p>Uma despesa de valor negativo recebe o motivo {@code VALOR_NEGATIVO}; os valores de saída são

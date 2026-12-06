@@ -7,7 +7,7 @@ import reembolso.entrada.EntradaBruta;
 import reembolso.entrada.ErroDeEntrada;
 
 /**
- * Validação do arquivo inteiro, antes do passo 1 (spec 1.2, seção 8 e RN-012; T-007).
+ * Validação do arquivo inteiro, antes do passo 1 (spec 1.4, seção 8 e RN-012; T-007).
  *
  * <p>Falha → {@link ErroDeEntrada} legível e nenhum resultado. Exige: {@code colaborador.id} como
  * texto; {@code periodo.competencia} como texto {@code AAAA-MM} com mês 01 a 12; {@code inicio} e

@@ -3,7 +3,7 @@ package reembolso.nucleo;
 import java.math.BigDecimal;
 
 /**
- * Passo 5, segunda metade: o limite que vale para uma despesa (spec 1.3, seção 8, passo 5; RN-001,
+ * Passo 5, segunda metade: o limite que vale para uma despesa (spec 1.4, seção 8, passo 5; RN-001,
  * RN-002, RN-003, RN-006, AMB-008, AMB-017; T-019).
  *
  * <p>Alimentação e transporte: o teto do dia (60,00 ou 80,00; 90,00 ou 120,00 em viagem), que é o

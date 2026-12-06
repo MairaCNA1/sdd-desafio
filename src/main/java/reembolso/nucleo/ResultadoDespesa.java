@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Resultado de uma despesa (spec 1.2, seção 4.2).
+ * Resultado de uma despesa (spec 1.4, seção 4.2).
  *
  * <p>Campos que a spec manda sair nulos quando não puderam ser lidos (RN-012) são anuláveis:
  * {@code id}, {@code data}, {@code categoria}, {@code valorOriginal}, {@code emViagem} e

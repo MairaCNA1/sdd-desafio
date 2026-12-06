@@ -3,7 +3,7 @@ package reembolso.nucleo;
 import java.math.BigDecimal;
 
 /**
- * Passo 3: nota fiscal obrigatória acima do limiar (spec 1.3, seção 8, passo 3; RN-005, AMB-005,
+ * Passo 3: nota fiscal obrigatória acima do limiar (spec 1.4, seção 8, passo 3; RN-005, AMB-005,
  * AMB-006; T-015).
  *
  * <p>A exigência vale quando o valor, <b>já arredondado</b> (RN-011), é estritamente maior que o

@@ -2,7 +2,7 @@ package reembolso.nucleo;
 
 /**
  * Passo 2b: só as categorias {@code alimentacao}, {@code transporte_urbano} e {@code hospedagem}
- * são reembolsáveis (spec 1.3, seção 8, passo 2; RN-009, AMB-012; T-014). As demais são recusadas
+ * são reembolsáveis (spec 1.4, seção 8, passo 2; RN-009, AMB-012; T-014). As demais são recusadas
  * com {@code CATEGORIA_NAO_REEMBOLSAVEL}.
  *
  * <p>Vem depois da competência (passo 2a, {@link ValidacaoDeCompetencia}): a ordem entre as duas

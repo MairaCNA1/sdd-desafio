@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Passagem B: consistência da condição de viagem (spec 1.3, seção 8, passo 5, primeira metade;
+ * Passagem B: consistência da condição de viagem (spec 1.4, seção 8, passo 5, primeira metade;
  * RN-006, AMB-007, AMB-009; plan.md, DT-001; T-018).
  *
  * <p>Agrupa por categoria e data as despesas que <b>sobreviveram à passagem A</b> (as

@@ -1,7 +1,7 @@
 package reembolso.nucleo;
 
 /**
- * Códigos de motivo e de aviso da saída (spec 1.2, seção 4.2). Nada além deles.
+ * Códigos de motivo e de aviso da saída (spec 1.4, seção 4.2). Nada além deles.
  *
  * <p>{@link #COMPETENCIA_INCONSISTENTE} é o único código de aviso; os demais são motivos.
  */

@@ -7,7 +7,7 @@ import java.util.Optional;
 import reembolso.entrada.DespesaBruta;
 
 /**
- * Passagem A: elegibilidade (spec 1.3, seção 8, passos 1 a 4; AMB-015, AMB-019, D-001; plan.md,
+ * Passagem A: elegibilidade (spec 1.4, seção 8, passos 1 a 4; AMB-015, AMB-019, D-001; plan.md,
  * DT-001; T-017).
  *
  * <p>Percorre as despesas na ordem do arquivo. Para cada uma aplica as etapas da lista declarada

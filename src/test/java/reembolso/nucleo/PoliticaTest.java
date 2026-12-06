@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** T-002: valores da política v3 e cálculo do limite efetivo (spec 1.2, RN-001/002/003/005/006). */
+/** T-002: valores da política v3 e cálculo do limite efetivo (spec 1.4, RN-001/002/003/005/006). */
 class PoliticaTest {
 
     private final Politica politica = Politica.v3();

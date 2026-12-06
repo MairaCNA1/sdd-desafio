@@ -39,7 +39,7 @@ public record Politica(
         limiarNotaFiscal = positivoEmEscala2(limiarNotaFiscal, "limiarNotaFiscal");
     }
 
-    /** A política v3 do RH, com os valores da spec 1.2. */
+    /** A política v3 do RH, com os valores da spec 1.4. */
     public static Politica v3() {
         return new Politica(
                 new BigDecimal("60.00"),

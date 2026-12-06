@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Passo 4: duplicatas (spec 1.3, seção 8, passo 4; RN-008, AMB-011, D-001; T-016).
+ * Passo 4: duplicatas (spec 1.4, seção 8, passo 4; RN-008, AMB-011, D-001; T-016).
  *
  * <p>Mantém as chaves já preservadas na execução, na ordem do arquivo. A chave é {@code data},
  * categoria (já normalizada por caixa), {@code fornecedor} e {@code descricao} (texto exato, sem

@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Categorias reembolsáveis e seus nomes na entrada (spec 1.3, RN-009, AMB-012; T-014). Os nomes
+ * Categorias reembolsáveis e seus nomes na entrada (spec 1.4, RN-009, AMB-012; T-014). Os nomes
  * ficam só aqui: nenhuma outra classe repete o texto de uma categoria.
  *
  * <p>A comparação ignora diferenças de maiúsculas e minúsculas e nenhuma outra normalização é

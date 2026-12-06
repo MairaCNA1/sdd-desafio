@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.Objects;
 
 /**
- * Contagens e totais do resultado (spec 1.2, seção 4.2). Só dados: o cálculo e a conferência de
+ * Contagens e totais do resultado (spec 1.4, seção 4.2). Só dados: o cálculo e a conferência de
  * consistência entre as contagens e as linhas são da T-022 (RN-013).
  */
 public record Totais(

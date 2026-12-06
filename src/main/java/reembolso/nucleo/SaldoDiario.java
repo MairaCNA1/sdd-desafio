@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Saldo diário compartilhado por categoria e data (spec 1.3, seção 8, passo 6; RN-001, RN-004,
+ * Saldo diário compartilhado por categoria e data (spec 1.4, seção 8, passo 6; RN-001, RN-004,
  * RN-006, AMB-001, AMB-002, AMB-003; T-020). O mecanismo é genérico: o saldo de cada par
  * (categoria, data) começa no teto do dia e as despesas, na ordem em que chegam, consomem dele até
  * o menor entre o seu valor e o saldo restante. O saldo de um dia não acumula para o seguinte, e o

@@ -6,7 +6,7 @@ import reembolso.entrada.Bruto;
 import reembolso.entrada.DespesaBruta;
 
 /**
- * Passo 1a: campos e tipos válidos de uma despesa (spec 1.2, seção 8, passo 1; RN-012, RN-003;
+ * Passo 1a: campos e tipos válidos de uma despesa (spec 1.4, seção 8, passo 1; RN-012, RN-003;
  * T-009). Nunca lança exceção por dado ruim: despesa inválida vira {@link ResultadoDaValidacao.Invalida}
  * com código {@code DADOS_INVALIDOS}.
  *

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 
 /**
  * Classifica o tamanho de um número da entrada pelo texto, antes de qualquer conversão
- * (RN-012 e AMB-022 da spec 1.3; D-003; plan.md, DT-012).
+ * (RN-012 e AMB-022 da spec 1.4; D-003; plan.md, DT-012).
  *
  * <p>Um número bem formado é "de tamanho extremo" se passar de qualquer um destes limites, nesta
  * ordem (a primeira falha encerra, e só o último passo cria um {@link BigDecimal}):

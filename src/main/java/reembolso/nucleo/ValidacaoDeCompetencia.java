@@ -1,7 +1,7 @@
 package reembolso.nucleo;
 
 /**
- * Passo 2a: a data da despesa precisa estar dentro do período (spec 1.3, seção 8, passo 2; RN-007,
+ * Passo 2a: a data da despesa precisa estar dentro do período (spec 1.4, seção 8, passo 2; RN-007,
  * AMB-010; T-013).
  *
  * <p>{@code inicio} e {@code fim} do período decidem, ambos inclusive; {@code competencia} é só um

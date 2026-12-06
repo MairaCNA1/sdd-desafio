@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * Passo 6 para hospedagem: cada despesa é limitada sozinha ao seu teto, sem saldo compartilhado
- * (spec 1.3, seção 8, passo 6; RN-003, RN-004, RN-006, AMB-003, AMB-017; T-019).
+ * (spec 1.4, seção 8, passo 6; RN-003, RN-004, RN-006, AMB-003, AMB-017; T-019).
  *
  * <p>O aprovado é o menor entre o valor e o limite ({@link LimiteDaDespesa}); o excedente é
  * recusado, e a despesa só não é recusada por inteiro se o limite é maior que zero, o que a
