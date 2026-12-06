@@ -477,7 +477,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
 
 ## Fase 5 — Casos de borda e fechamento
 
-- [ ] **T-028** — Varredura da tabela 7.2: uma linha, um teste
+- [x] **T-028** — Varredura da tabela 7.2: uma linha, um teste
   - **Objetivo:** conferir linha por linha as tabelas 7.1 e 7.2 da spec (incluindo as 11 linhas
     acrescentadas pela D-002 e as 2 do complemento) e **criar os testes que faltarem**, nomeados
     com o rótulo da linha; parametrizados quando só os dados mudam. Qualquer linha que revele
@@ -488,7 +488,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Concluída quando:** existe pelo menos um teste por linha da 7.2, listados na matriz de
     cobertura abaixo (coluna Teste preenchida); `mvn test` passa por inteiro.
   - **Verificar:** `mvn test`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `41399d4`
 
 - [ ] **T-029** — Execução por regra (`@Tag`) e propriedades gerais
   - **Objetivo:** garantir que cada `RN-001` a `RN-013` roda e passa isoladamente por tag e que as
@@ -591,5 +591,62 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | D-002 PD-6 (empate negativo) | T-004, T-012 | `Rn011...`, `Rn010...` | |
 | D-002 PD-7 (lista vazia) | T-007, T-024, T-026 | `Rn012...`, `EscritorDeSaidaTest`, `CliTest` | |
 | D-002 confirmações 1 a 4 e complemento (estrutura) | T-007, T-009, T-011 | `Rn012...`, `Rn003...`, `Rn011...` | |
-| Exemplo oficial (tabela 7.1) | T-027 | `ExemploOficialTest` | |
-| Tabela 7.2 completa | T-028 | (preencher por linha) | |
+| Exemplo oficial (tabela 7.1) | T-027 | `ExemploOficialTest` | `1abfeb5` |
+| Tabela 7.2 completa | T-028 | `Tabela72VariacoesTest` (uma linha por método, tabela abaixo) | `41399d4` |
+
+### Tabela 7.2 da spec: uma linha, um teste (T-028)
+
+Classe `Tabela72VariacoesTest` (pacote `reembolso.nucleo`), passando pelo leitor e pelo `Processador`. A linha NN da tabela 7.2 (numerada na ordem em que aparece na spec) é o método `rnRRR_linha_NN_...`, em que RRR é a regra principal da linha; no arquivo os métodos ficam agrupados por assunto.
+
+| Linha | Caso da spec | Teste (método) |
+|---|---|---|
+| 1 | d-001/d-002 com ordem trocada | `rn001_linha_01_ordem_trocada` |
+| 2 | d-001/d-002 em viagem | `rn006_linha_02_em_viagem` |
+| 3 | d-001/d-002 conflito de viagem | `rn006_linha_03_conflito_de_viagem` |
+| 4 | Hospedagens do mesmo dia em conflito de viagem | `rn006_linha_04_hospedagens_em_conflito` |
+| 5 | d-014 em viagem | `rn006_linha_05_d014_em_viagem` |
+| 6 | d-003/d-004 em viagem | `rn006_linha_06_d003_d004_em_viagem` |
+| 7 | d-010 com 2 diárias | `rn003_linha_07_d010_duas_diarias` |
+| 8 | d-010 com 2 diárias em viagem | `rn003_linha_08_d010_duas_diarias_em_viagem` |
+| 9 | d-010 com 1 diária em viagem | `rn006_linha_09_d010_uma_diaria_em_viagem` |
+| 10 | d-010 com quantidade inválida | `rn012_linha_10_quantidade_zero` |
+| 11 | quantidade_diarias em alimentação | `rn003_linha_11_quantidade_em_alimentacao_ignorada` |
+| 12 | d-011 com valor 33,335 | `rn011_linha_12_d011_33_335` |
+| 13 | Valor 100,004 / 100,005 sem nota (transporte) | `rn005_linha_13_100_004_e_100_005` |
+| 14 | d-007 com fornecedor diferente | `rn008_linha_14_fornecedor_diferente` |
+| 15 | Terceira ocorrência idêntica a d-006 | `rn008_linha_15_terceira_ocorrencia` |
+| 16 | Duas cópias de d-004, primeira sem nota, segunda com nota | `rn008_linha_16_copias_sem_nota_depois_com_nota` |
+| 17 | Duas cópias de d-004, primeira com nota, segunda sem nota | `rn008_linha_17_copias_com_nota_depois_sem_nota` |
+| 18 | Dois itens com o mesmo id d-006 e conteúdo diferente | `rn012_linha_18_mesmo_id_conteudo_diferente` |
+| 19 | d-007 com id d-006 (conteúdo idêntico) | `rn012_linha_19_id_repetido_com_conteudo_identico` |
+| 20 | Três itens com o mesmo id | `rn012_linha_20_tres_itens_mesmo_id` |
+| 21 | Primeira ocorrência do id recusada por outro motivo | `rn012_linha_21_recusa_da_primeira_nao_libera_o_id` |
+| 22 | Despesa em 01/07 e em 30/06 (alimentação) | `rn007_linha_22_fronteira_inicial` |
+| 23 | Despesa em 31/07 e em 01/08 (alimentação) | `rn007_linha_23_fronteira_final` |
+| 24 | Categoria Alimentacao | `rn009_linha_24_categoria_com_maiuscula` |
+| 25 | Categoria alimentação (acento) | `rn009_linha_25_categoria_com_acento` |
+| 26 | Valor 60,00 e 60,01 de alimentação (dias sem outras despesas) | `rn001_linha_26_fronteira_do_teto` |
+| 27 | Dia com 20,00 e dia seguinte 100,00 (alimentação) | `rn001_linha_27_sem_acumulo` |
+| 28 | Estorno e despesa no mesmo dia | `rn010_linha_28_estorno_e_despesa_no_mesmo_dia` |
+| 29 | inicio posterior a fim | `rn012_linha_29_inicio_depois_de_fim` |
+| 30 | competencia 2026-07 com fim 2026-08-05 | `rn007_linha_30_competencia_com_fim_em_agosto` |
+| 31 | competencia 2026-07 com período 10/07 a 20/07 | `rn007_linha_31_periodo_parcial_sem_aviso` |
+| 32 | Despesa sem valor legível (ausente, null ou "72.50") | `rn012_linha_32_valor_ilegivel` |
+| 33 | em_viagem ausente, null ou texto (d-014) | `rn006_linha_33_em_viagem_variacoes` |
+| 34 | descricao ou fornecedor ausente, null ou número (d-006) | `rn012_linha_34_descricao_e_fornecedor` |
+| 35 | quantidade_diarias escrito como 2 e como 2.0 (d-010) | `rn003_linha_35_quantidade_inteira_e_decimal` |
+| 36 | quantidade_diarias 2.0 ou null em alimentação (d-014) | `rn003_linha_36_quantidade_ignorada_em_alimentacao` |
+| 37 | Chave repetida no mesmo objeto (dois valor na mesma despesa, com o mesmo valor) | `rn012_linha_37_chave_repetida` |
+| 38 | competencia inválida (ausente, 2026-13, 2026-7 ou número) | `rn012_linha_38_competencia_invalida` |
+| 39 | inicio igual a fim (15/07 a 15/07) | `rn007_linha_39_inicio_igual_a_fim` |
+| 40 | Estorno com empate de arredondamento (−0,005) | `rn011_linha_40_estorno_com_empate` |
+| 41 | Valor que arredonda para zero (0,004 ou −0,004) | `rn011_linha_41_valor_que_arredonda_para_zero` |
+| 42 | Lista despesas vazia | `rn012_linha_42_lista_vazia` |
+| 43 | Estrutura de colaborador e periodo inválida (ausente, null, texto ou lista) | `rn012_linha_43_estrutura_invalida` |
+| 44 | colaborador.id inválido (ausente, null ou número 417) | `rn012_linha_44_colaborador_id_invalido` |
+| 45 | valor de expoente extremo (1E999999999, -1E999999999, 1E-999999999, 1E-2147483648) | `rn012_linha_45_expoente_extremo` |
+| 46 | valor exatamente nos limites (inteiro de 1.000 dígitos; 1E999; 0.001E1000; 1E-1000) | `rn012_linha_46_valor_exatamente_nos_limites` |
+| 47 | valor imediatamente além dos limites (inteiro de 1.001 dígitos; 1E1000; 1E1001; 1E-1001; coeficiente de 1.001 dígitos) | `rn012_linha_47_valor_alem_dos_limites` |
+| 48 | Despesa de tamanho extremo e despesa válida no mesmo arquivo (1E999999999 e d-006) | `rn012_linha_48_extremo_e_valida_no_mesmo_arquivo` |
+| 49 | quantidade_diarias de tamanho extremo (1E1001) | `rn003_linha_49_quantidade_extrema` |
+| 50 | Número bem formado grande contra número mal formado | `rn012_linha_50_bem_formado_contra_mal_formado` |
