@@ -1,6 +1,6 @@
 # Tasks — Motor de Cálculo de Reembolso
 
-**Base:** `spec.md` 1.4 (Aprovada) · `plan.md` 1.3 · `DECISIONS.md` (D-001 a D-004) · **Criado em:** 2026-12-04
+**Base:** `spec.md` 2.0 (Aprovada) · `plan.md` 1.4 · `DECISIONS.md` (D-001 a D-006) · **Criado em:** 2026-12-04 · **Fase 6 (Desafio 2) criada em:** 2026-12-06 (T-001 a T-030 foram feitas sobre a spec 1.4 e continuam válidas: sem arquivos de política e de câmbio o comportamento é o da 1.4)
 
 > Cada task é pequena o bastante para virar **um commit**. Se você não consegue
 > descrever o critério de aceite como "o teste X passa", a task está grande demais.
@@ -18,7 +18,7 @@ for escrito antes do código, pode haver dois commits da mesma task (`test(T-0NN
 (comando; verificados com o `pom.xml` desde a T-001 e conferidos na T-030) · *Commit*.
 
 **Convenções válidas para todas as tasks** (não repetidas em cada uma):
-- Nenhuma task cria regra de negócio: o que vale é a spec vigente (1.4). Se o código pedir algo que a spec
+- Nenhuma task cria regra de negócio: o que vale é a spec vigente (2.0; as T-001 a T-030 foram feitas sobre a 1.4). Se o código pedir algo que a spec
   não diz, parar e avisar (é bug de spec; corrigir a spec primeiro e registrar no `DECISIONS.md`).
 - Todo teste de regra leva `@Tag("RN-0NN")` (e `@Tag("AMB-0NN")` quando cobre ambiguidade) e nome
   que começa pelo ID da regra (`rn005_d004_...`), conforme `plan.md`, seção 6.
@@ -26,8 +26,9 @@ for escrito antes do código, pode haver dois commits da mesma task (`test(T-0NN
 - O resultado esperado do exemplo oficial é escrito **à mão** a partir da tabela 7.1 da spec.
 - Pacote base `reembolso`; núcleo sem dependência de Jackson, arquivo ou CLI (DT-002).
 - A task só é marcada `[x]` com os testes dela passando **e** os das tasks anteriores.
-- Nada de Spring Boot, banco de dados, interface gráfica, injeção de dependências, biblioteca de
-  log ou arquivo de configuração da política.
+- Nada de Spring Boot, banco de dados, interface gráfica, injeção de dependências ou biblioteca de
+  log. (Na Fase 6, o arquivo de política e o de câmbio do envelope deixam de ser proibidos, D-005 e
+  D-006; as T-001 a T-030 foram feitas com a proibição em vigor.)
 
 **Antes da T-001 (pré-requisito de processo, não é task de código):** `spec.md`, `plan.md`,
 `DECISIONS.md` e `CLAUDE.md` estão modificados e sem commit. Commitá-los antes de iniciar o
@@ -518,11 +519,168 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
 
 ---
 
-## Fase 6 — Envelope (criar no Dia 2)
+## Fase 6 — Envelope: política v4 e moedas (Desafio 2)
 
-<Novas tasks a partir da mudança de requisito. Numeração continua de onde parou (T-031 em
-diante) — não reinicie e não renumere as antigas: a numeração é o eixo da rastreabilidade. A
-mudança entra pela spec, depois `DECISIONS.md`, depois novas tasks e só então o código.>
+**Base desta fase:** `spec.md` 2.0, `DECISIONS.md` D-005 e D-006, `plan.md` 1.4. A mudança entrou
+nesta ordem: spec 2.0, `DECISIONS.md`, estas tasks, plano 1.4, e só então o código. Os arquivos do
+envelope estão em `exemplos/envelope/` (`00-ENVELOPE-LACRADO.md`, `politica-v4.json`, `cambio.json`,
+`despesas-envelope.json`, `despesas-envelope-cc-desconhecido.json`). Requisitos obrigatórios A (política
+por centro de custo, T-031 a T-034) e B (moedas, T-035 a T-037); CLI, aceite e documentação em
+T-038 a T-040. O item C (aprovação manual) está **fora de escopo** (spec, seção 3).
+
+**Convenções desta fase.** Valem as da fase anterior, mais: (1) sem arquivo de política e de câmbio o
+sistema tem de produzir exatamente os resultados da spec 1.4: **nenhum teste das RN-001 a RN-013, do
+exemplo oficial e da tabela 7.2 muda de resultado esperado**; as únicas alterações em testes antigos
+são as listadas na D-005 ("O que isso invalidou"); (2) os resultados esperados dos arquivos do
+envelope são escritos **à mão** a partir das tabelas 7.3.1 a 7.3.3 da spec, nunca gerados pelo
+programa; (3) o **commit** de cada task fica a cargo do autor (instrução de 2026-12-06: o agente não
+executa `git add` nem `git commit`); no campo **Commit** vale "a fazer pelo autor" até o hash existir.
+
+- [x] **T-031** — Política por categoria no núcleo (limites vindos de dados, v3 preservada)
+  - **Objetivo:** generalizar a `Politica` de três categorias fixas para um conjunto de regras por
+    categoria (`limite` ≥ 0 e `periodicidade` `dia` ou `diaria`), mantendo `Politica.v3()` e a API usada
+    pelos testes do Desafio 1; criar `PoliticaDeReembolso` (política `padrao` + tabelas por centro de
+    custo, com a categoria não declarada caindo no padrão); fazer `LimiteDaDespesa`, `PassagemC`,
+    `ValidacaoDeCategoria` e os textos de motivo decidirem pela regra da categoria, e não por um enum
+    fixo; limite `0.00` é categoria não reembolsável (passo 2, sem `limite_aplicado`); a categoria
+    `representacao` passa pelo mesmo caminho do saldo diário.
+  - **Atende:** RN-001 a RN-003, RN-005, RN-006, RN-009, RN-014 (modelo), RN-016; AMB-025, AMB-026,
+    AMB-027, AMB-028; D-005; plan DT-013.
+  - **Depende de:** T-030.
+  - **Concluída quando:** `PoliticaDeReembolsoTest`, `Rn016RepresentacaoTest` e `Rn009CategoriasTest`
+    passam, e **toda a suíte do Desafio 1 passa sem alteração de resultado esperado**: política v3 com
+    os mesmos números (90, 120, 375); categoria com limite 0,00 recusada por `CATEGORIA_NAO_REEMBOLSAVEL`
+    no passo 2; `representacao` com saldo diário (340 → 300 e 40; 200 + 200 → 200 e 100; viagem 450); categoria
+    que a tabela do centro não declara cai no padrão; centro desconhecido devolve o padrão.
+  - **Verificar:** `mvn test -Dtest=PoliticaDeReembolsoTest,Rn016RepresentacaoTest,Rn009CategoriasTest` · `mvn test`
+  - **Commit:** `e4bf5af` (implementação concluída em 2026-12-06; `sdd-reviewer` APROVADO na 2ª revisão; `mvn test`: 871 testes, 0 falhas)
+
+- [x] **T-032** — Leitor do arquivo de política (`politica-v4.json`)
+  - **Objetivo:** ler o JSON da seção 4.3 da spec (pelos tokens do Jackson, com chave repetida detectada
+    e números lidos como `BigDecimal` pelo texto, com a classificação de tamanho da D-003) e montar a
+    `PoliticaDeReembolso`; qualquer descumprimento do formato é `ErroDeEntrada` com mensagem legível.
+  - **Atende:** seção 4.3; RN-012 (arquivo de política inválido), RN-014, AMB-028, AMB-036, AMB-038, AMB-039; D-005.
+  - **Depende de:** T-031.
+  - **Concluída quando:** `LeitorDePoliticaTest` passa: o `exemplos/envelope/politica-v4.json` real
+    é lido e dá os limites da tabela (alimentação 60/75/90/45, hospedagem 250/0,00/400/herdada,
+    representação 300; limiar 100,00; fator 1,50); arquivo ilegível, chave repetida, `moeda_base` ≠ `BRL`,
+    limite negativo, limite com três casas, `periodicidade` inválida, `hospedagem` com `dia`, outra categoria com
+    `diaria`, categorias que só diferem na caixa, campos obrigatórios ausentes, percentual não inteiro,
+    limiar zero, número de tamanho extremo, `vigencia` inválida → `ErroDeEntrada`; `observacao` e campos
+    desconhecidos ignorados; arquivo inexistente → `ErroDeEntrada`.
+  - **Verificar:** `mvn test -Dtest=LeitorDePoliticaTest`
+  - **Commit:** `e4bf5af`
+
+- [x] **T-033** — Centro de custo na entrada e seleção da política, com aviso
+  - **Objetivo:** o leitor da entrada passa a ler `colaborador.centro_custo` (valor bruto); o núcleo
+    escolhe a política aplicada do arquivo inteiro antes do passo 1 (`PoliticaDeReembolso`), usa-a nas
+    passagens A e C, e emite o aviso `CENTRO_CUSTO_SEM_POLITICA` quando a política tem centros cadastrados e o
+    centro é desconhecido ou não informado. `Processador` passa a receber a `PoliticaDeReembolso` (o construtor
+    com `Politica` continua, para a v3).
+  - **Atende:** RN-014, RN-012 (centro de custo nunca invalida), AMB-023, AMB-024; D-005.
+  - **Depende de:** T-031.
+  - **Concluída quando:** `Rn014PoliticaPorCentroDeCustoTest` e `LeitorDeEntradaTest` passam:
+    `CC-COMERCIAL` alimentação 95,00 → 90,00 e 5,00; `CC-ADM` → 45,00 e 50,00; hospedagem de `CC-ADM`
+    cai no padrão (250,00); `CC-SUPORTE-N2` usa o padrão e emite o aviso; centro ausente, `null`, `""`, `7`
+    e `cc-comercial` → padrão e aviso; sem política com centros, nenhum aviso e o centro é ignorado;
+    política sem centros cadastrados nunca avisa; o leitor entrega `centro_custo` bruto (ausente, nulo, texto, outro).
+  - **Verificar:** `mvn test -Dtest=Rn014PoliticaPorCentroDeCustoTest,LeitorDeEntradaTest`
+  - **Commit:** `e4bf5af`
+
+- [x] **T-034** — Aceite do requisito A com o arquivo real do envelope
+  - **Objetivo:** provar, com o `exemplos/envelope/politica-v4.json` lido de verdade, que o requisito A
+    funciona de ponta a ponta no núcleo e que nenhum limite da v4 está no programa.
+  - **Atende:** RN-009, RN-014, RN-016; AMB-023 a AMB-028; D-005.
+  - **Depende de:** T-032, T-033.
+  - **Concluída quando:** `Rn014ArquivoRealDoEnvelopeTest` passa:
+    `CC-ENG-PLATAFORMA` hospedagem (100,00 com nota e 690,00 sem nota) → `CATEGORIA_NAO_REEMBOLSAVEL`,
+    `limite_aplicado` nulo; `representacao` em `CC-COMERCIAL` (300,00) e recusada em `CC-ENG-PLATAFORMA`, `CC-ADM`
+    e centro desconhecido; `CC-COMERCIAL` transporte 150,00 e hospedagem 400,00; a mesma despesa no mesmo
+    centro com uma cópia do arquivo de política em que um limite foi mudado dá outro resultado (nenhum limite
+    fixo no código).
+  - **Verificar:** `mvn test -Dtest=Rn014ArquivoRealDoEnvelopeTest`
+  - **Commit:** `e4bf5af`
+
+- [x] **T-035** — Tabela de câmbio e leitor do arquivo de câmbio (`cambio.json`)
+  - **Objetivo:** `TabelaDeCambio` no núcleo (busca da cotação de uma moeda: a da data, ou a mais
+    recente anterior), e o leitor do JSON da seção 4.3 (mesmas garantias de leitura do leitor da política).
+  - **Atende:** seção 4.3, RN-015, AMB-030, AMB-031, AMB-032; D-006.
+  - **Depende de:** T-030.
+  - **Concluída quando:** `TabelaDeCambioTest` e `LeitorDeCambioTest` passam: cotação exata (EUR 14/07 = 5,93);
+    sábado 18/07 usa 17/07; domingo; 31/07 usa 28/07; antes da primeira cotação (10/07) → vazio; moeda ausente (GBP) → vazio; moeda que
+    falta numa data usa a anterior da própria moeda; tabela vazia; o `exemplos/envelope/cambio.json` real é lido
+    (12 datas); taxa zero, negativa, de texto ou de tamanho extremo, data inválida, moeda em minúsculas ou
+    `BRL`, `moeda_base` ≠ `BRL`, chave repetida, ilegível e inexistente → `ErroDeEntrada`.
+  - **Verificar:** `mvn test -Dtest=TabelaDeCambioTest,LeitorDeCambioTest`
+  - **Commit:** `e4bf5af`
+
+- [x] **T-036** — Campo `moeda` e conversão no passo 1
+  - **Objetivo:** ler `moeda` (valor bruto), validá-la (passo 1a), converter para reais no passo 1 (depois
+    do valor zero, antes do estorno) com dois arredondamentos, e fazer nota fiscal, estorno, duplicata
+    (chave com moeda e valor na moeda), limites, saldos e totais trabalharem em reais; despesa recusada antes da
+    conversão em moeda estrangeira sai com `valor_original` nulo. `Processador` recebe a `TabelaDeCambio`.
+  - **Atende:** RN-015, RN-005, RN-008, RN-010, RN-011, RN-012; AMB-029, AMB-031, AMB-033, AMB-034, AMB-035; D-006.
+  - **Depende de:** T-033, T-035.
+  - **Concluída quando:** `Rn015MoedaEConversaoTest` passa com as cotações do `cambio.json`: sem `moeda`,
+    `BRL` e `brl` sem conversão e sem campo de câmbio; 22,00 EUR em 14/07 = 130,46; 14,50 EUR = 85,26; 40,00 USD = 220,00 e
+    recusada por nota; sábado usa a cotação anterior; GBP → `COTACAO_INDISPONIVEL` com `valor_original` nulo; EUR sem
+    arquivo de câmbio; `moeda` `eur` vale EUR; `EURO`, `""`, `null`, `5`, `true` → `DADOS_INVALIDOS`; 10,005 EUR × 5,00 = 50,05 e
+    10,01 × 5,75 = 57,56; converte para zero → `DADOS_INVALIDOS`; estorno em EUR → −50,00 em `total_estornos_ignorados`; duplicata em
+    EUR; EUR e USD iguais não são duplicata; limite e saldo em reais; ordem (GBP fora do período →
+    `COTACAO_INDISPONIVEL`); nota em reais.
+  - **Verificar:** `mvn test -Dtest=Rn015MoedaEConversaoTest`
+  - **Commit:** `e4bf5af`
+
+- [x] **T-037** — Saída: campos de câmbio e códigos novos
+  - **Objetivo:** o escritor grava `moeda`, `valor_na_moeda`, `taxa_cambio` e `data_cotacao` só em
+    despesa de moeda estrangeira, depois de `valor_original`; os códigos `COTACAO_INDISPONIVEL` e
+    `CENTRO_CUSTO_SEM_POLITICA` saem como o nome do enum; a saída de despesa em reais fica idêntica à da 1.4.
+  - **Atende:** seção 4.2, RN-013, AMB-035; D-006.
+  - **Depende de:** T-036.
+  - **Concluída quando:** `EscritorDeSaidaCambioTest` e `EscritorDeSaidaTest` passam: `EscritorDeSaidaTest` e
+    `ExemploOficialTest` inalterados; despesa em EUR traz os quatro campos na ordem; despesa sem cotação traz `taxa_cambio` e `data_cotacao`
+    nulos; despesa em BRL não traz nenhum; duas serializações iguais byte a byte; acentos em UTF-8.
+  - **Verificar:** `mvn test -Dtest=EscritorDeSaidaCambioTest,EscritorDeSaidaTest,ExemploOficialTest`
+  - **Commit:** `e4bf5af`
+
+- [x] **T-038** — CLI: `--politica` e `--cambio`
+  - **Objetivo:** os dois argumentos opcionais (qualquer ordem, cada um uma vez, caminhos com espaço),
+    leitura dos arquivos antes de examinar qualquer despesa, política v3 embutida e câmbio vazio quando faltam, código 1 para arquivo
+    de política ou de câmbio inexistente ou inválido (nada gravado), código 2 para uso incorreto (opção repetida, sem valor,
+    `--output` igual a `--input`, a `--politica` ou a `--cambio`).
+  - **Atende:** DT-007, AMB-036, RN-012; D-005, D-006.
+  - **Depende de:** T-032, T-037.
+  - **Concluída quando:** `CliTest` (inalterado nos resultados) e `CliEnvelopeTest` passam: sem as opções, o exemplo oficial dá a saída
+    da 1.4; com as duas opções os arquivos do envelope dão código 0 e a saída certa; política ausente, ilegível ou inválida → 1 sem
+    saída; câmbio idem; `--politica` sem valor, repetida, igual a `--output` → 2; a nova linha de uso consta em `USO`
+    (que o jar rode com ela é verificado na T-040).
+  - **Verificar:** `mvn test -Dtest=CliTest,CliEnvelopeTest`
+  - **Commit:** `e4bf5af`
+
+- [x] **T-039** — Aceite do envelope com resultados escritos à mão e regressão do Desafio 1
+  - **Objetivo:** conferir de ponta a ponta, pela CLI, os dois arquivos de despesas do envelope e o exemplo
+    oficial com a política v4 contra os resultados das tabelas 7.3.1, 7.3.2 e 7.3.3 da spec, escritos à
+    mão em `src/test/resources`; conferir que sem argumentos o exemplo oficial continua dando a seção 7.1.
+  - **Atende:** seção 7.3, critérios novos da seção 9; RN-014, RN-015, RN-016; D-005, D-006.
+  - **Depende de:** T-034, T-038.
+  - **Concluída quando:** `EnvelopeV4Test` passa: `despesas-envelope.json` (10 despesas; 2 / 5 / 3; 1143,26; 1314,26; 0,00; sem avisos), `despesas-envelope-cc-desconhecido.json`
+    (4 despesas; 2 / 1 / 1; 373,76; 250,00; um aviso) e o exemplo oficial com a v4 (14; 5 / 2 / 7; 351,43; 1510,41; −45,00; sem avisos),
+    cada despesa com status, valores, limite, motivo e campos de câmbio; a saída é determinística; `ExemploOficialTest` e toda a suíte do
+    Desafio 1 passam.
+  - **Verificar:** `mvn test -Dtest=EnvelopeV4Test,ExemploOficialTest` · `mvn clean verify`
+  - **Commit:** `e4bf5af`
+
+- [x] **T-040** — Documentação da fase e matriz de cobertura
+  - **Objetivo:** README com os novos argumentos e arquivos, exemplos de execução com o envelope, matriz de
+    cobertura (RN-014 a RN-016, AMB-023 a AMB-039, D-005, D-006), atualização do `CLAUDE.md` (a linha da
+    `Politica` e as referências à spec 2.0), verificação do jar e do `mvn clean verify`.
+  - **Atende:** critério de documentação da rubrica; DT-008; D-005, D-006.
+  - **Depende de:** T-039.
+  - **Concluída quando:** os comandos do README, rodados no jar, dão os resultados das seções 7.3.2 e 7.3.3 e o da
+    seção 7.1; a matriz não tem célula vazia (exceto o hash do commit, a cargo do autor); `mvn clean verify` passa.
+  - **Verificar:** `mvn clean verify` · `java -jar target/motor-reembolso.jar calcular --input exemplos/envelope/despesas-envelope.json --politica exemplos/envelope/politica-v4.json --cambio exemplos/envelope/cambio.json --output resultado-envelope.json`
+  - **Commit:** `3e3cf94`
+  - **Evidência (2026-12-06, Java 21):** `mvn clean verify`: 1051 testes, 0 falhas, BUILD SUCCESS. `java -jar target/motor-reembolso.jar calcular ...` terminou com código 0 e deu: `despesas-envelope.json` com `--politica` e `--cambio` do envelope, `total_aprovado` 1143.26, `total_recusado` 1314.26, `total_estornos_ignorados` 0.00; `despesas-envelope-cc-desconhecido.json`, 373.76 / 250.00 e o aviso `CENTRO_CUSTO_SEM_POLITICA`; exemplo oficial sem opções, 585.43 / 1276.41 / −45.00 (seção 7.1); exemplo oficial só com `--politica`, 351.43 / 1510.41 (7.3.1). Pelo jar: `calcular --input x` → 2 com a nova linha de uso; `--politica` inexistente → 1 sem saída gravada.
 
 ---
 
@@ -530,10 +688,11 @@ mudança entra pela spec, depois `DECISIONS.md`, depois novas tasks e só então
 
 T-001 → T-002 → T-003 → T-004 → T-005 → T-006 → T-007 → T-008 → T-009 → T-010 → T-011 → T-012 →
 T-013 → T-014 → T-015 → T-016 → T-017 → T-018 → T-019 → T-020 → T-021 → T-022 → T-023 → T-024 →
-T-025 → T-026 → T-027 → T-028 → T-029 → T-030.
+T-025 → T-026 → T-027 → T-028 → T-029 → T-030 → T-031 → T-032 → T-033 → T-034 → T-035 → T-036 →
+T-037 → T-038 → T-039 → T-040.
 
 Podem ser feitas em paralelo, se necessário: T-024 e T-025 (dependem só de T-003 e T-001);
-T-005/T-006 e T-004.
+T-005/T-006 e T-004; T-035 e T-031 (dependem só de T-030).
 
 ## Cobertura
 
@@ -559,6 +718,22 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | RN-011 Arredondamento | T-004, T-006, T-011, T-012 | `Rn011ArredondamentoTest` | `5ef6d59`, `aac4437`, `66e1b22`, `ec1ac30` |
 | RN-012 Validação da entrada | T-005, T-006, T-007, T-009, T-010, T-011, T-017, T-022, T-026 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest`, `CliTest` | `d2a3012`, `aac4437`, `a4094bc`, `b1a2560`, `8f7da37`, `66e1b22`, `a9ae08d`, `411b373`, `2790e1f` |
 | RN-013 Integridade do resultado | T-007, T-022, T-024, T-027, T-029 | `Rn013IntegridadeDoResultadoTest`, `EscritorDeSaidaTest`, `ExemploOficialTest`, `PropriedadesGeraisTest` | `a4094bc`, `411b373`, `3a142b2`, `1abfeb5`, `639e5e2` |
+| RN-014 Política por centro de custo (spec 2.0) | T-031, T-032, T-033, T-034, T-038, T-039 | `PoliticaDeReembolsoTest`, `LeitorDePoliticaTest`, `Rn014PoliticaPorCentroDeCustoTest`, `Rn014ArquivoRealDoEnvelopeTest`, `CliEnvelopeTest`, `EnvelopeV4Test` | `e4bf5af` |
+| RN-015 Moeda e conversão (spec 2.0) | T-035, T-036, T-037, T-038, T-039 | `TabelaDeCambioTest`, `LeitorDeCambioTest`, `Rn015MoedaEConversaoTest`, `Rn015MoedaBordasTest`, `EscritorDeSaidaCambioTest`, `CliEnvelopeTest`, `EnvelopeV4Test` | `e4bf5af` |
+| RN-016 Representação (spec 2.0) | T-031, T-034, T-039 | `Rn016RepresentacaoTest`, `Rn014ArquivoRealDoEnvelopeTest`, `EnvelopeV4Test` | `e4bf5af` |
+
+Ampliações da spec 2.0 às RN-001 a RN-013 (as linhas acima ficam como foram fechadas no Desafio 1; os hashes abaixo são do autor):
+
+| Regra ampliada na 2.0 | Task(s) da Fase 6 | Teste (classe) | Commit |
+|---|---|---|---|
+| RN-001, RN-002, RN-003, RN-006 (limites, periodicidade e fator vindos da política) | T-031, T-034, T-039 | `PoliticaDeReembolsoTest`, `Rn014ArquivoRealDoEnvelopeTest`, `EnvelopeV4Test` | `e4bf5af` |
+| RN-005 (nota fiscal sobre o valor em reais) | T-036 | `Rn015MoedaEConversaoTest`, `Rn015MoedaBordasTest` | `e4bf5af` |
+| RN-008 (duplicata com moeda e valor na moeda) | T-036 | `Rn015MoedaEConversaoTest`, `Rn015MoedaBordasTest` | `e4bf5af` |
+| RN-009 (categoria vem da política do centro) | T-031, T-034 | `Rn009CategoriasTest`, `Rn014ArquivoRealDoEnvelopeTest`, `EnvelopeV4Test` | `e4bf5af` |
+| RN-010 (estorno em moeda estrangeira, em reais) | T-036 | `Rn015MoedaEConversaoTest`, `Rn015MoedaBordasTest` | `e4bf5af` |
+| RN-011 (dois arredondamentos na conversão) | T-036 | `Rn015MoedaEConversaoTest`, `Rn015MoedaBordasTest` | `e4bf5af` |
+| RN-012 (`moeda`, `centro_custo`, arquivos de política e de câmbio inválidos) | T-032, T-033, T-035, T-036, T-038 | `LeitorDePoliticaTest`, `LeitorDeCambioTest`, `Rn014PoliticaPorCentroDeCustoTest`, `Rn015MoedaEConversaoTest`, `CliEnvelopeTest` | `e4bf5af` |
+| RN-013 (campos de câmbio na saída; determinismo com os arquivos) | T-037, T-039 | `EscritorDeSaidaCambioTest`, `EnvelopeV4Test`, `CliEnvelopeTest` | `e4bf5af` |
 
 ### Ambiguidades e decisões
 
@@ -595,6 +770,23 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | D-002 confirmações 1 a 4 e complemento (estrutura) | T-007, T-009, T-011 | `Rn012...`, `Rn003...`, `Rn011...` | `a4094bc`, `b1a2560`, `66e1b22` |
 | Exemplo oficial (tabela 7.1) | T-027 | `ExemploOficialTest` | `1abfeb5` |
 | Tabela 7.2 completa | T-028 | `Tabela72VariacoesTest` (uma linha por método, tabela abaixo) | `41399d4` |
+| AMB-023, AMB-024 Centro desconhecido, ausente ou inválido (aviso) | T-033 | `Rn014PoliticaPorCentroDeCustoTest`, `LeitorDeEntradaTest` | `e4bf5af` |
+| AMB-025, AMB-026 Categoria não declarada; limite 0,00 | T-031, T-034 | `PoliticaDeReembolsoTest`, `Rn009CategoriasTest`, `Rn014ArquivoRealDoEnvelopeTest`, `EnvelopeV4Test` | `e4bf5af` |
+| AMB-027 `representacao` | T-031 | `Rn016RepresentacaoTest` | `e4bf5af` |
+| AMB-028 `periodicidade` como dado | T-031, T-032 | `PoliticaDeReembolsoTest`, `LeitorDePoliticaTest` | `e4bf5af` |
+| AMB-029 Moeda ausente, `BRL`, minúscula, inválida | T-036 | `Rn015MoedaEConversaoTest`, `Rn015MoedaBordasTest` | `e4bf5af` |
+| AMB-030 Taxa de data sem cotação | T-035, T-036, T-039 | `TabelaDeCambioTest`, `Rn015MoedaEConversaoTest`, `EnvelopeV4Test` (e-004) | `e4bf5af` |
+| AMB-031 Moeda sem cotação (`COTACAO_INDISPONIVEL`) | T-035, T-036 | `TabelaDeCambioTest`, `Rn015MoedaEConversaoTest`, `Rn015MoedaBordasTest` | `e4bf5af` |
+| AMB-032 Significado da taxa | T-035 | `LeitorDeCambioTest` | `e4bf5af` |
+| AMB-033 Arredondamento da conversão | T-036 | `Rn015MoedaEConversaoTest`, `Rn015MoedaBordasTest` | `e4bf5af` |
+| AMB-034 Momento da conversão e base em reais | T-036 | `Rn015MoedaEConversaoTest`, `Rn015MoedaBordasTest` | `e4bf5af` |
+| AMB-035 Saída de despesa em moeda estrangeira | T-036, T-037 | `Rn015MoedaBordasTest`, `EscritorDeSaidaCambioTest`, `EnvelopeV4Test` | `e4bf5af` |
+| AMB-036 Política e câmbio opcionais; erro de arquivo | T-032, T-038 | `LeitorDePoliticaTest`, `LeitorDeCambioTest`, `CliEnvelopeTest` | `e4bf5af` |
+| AMB-037 Exemplo oficial com a v4 | T-031, T-039 | `PoliticaDeReembolsoTest`, `EnvelopeV4Test`, `CliEnvelopeTest` | `e4bf5af` |
+| AMB-038 `vigencia` | T-032 | `LeitorDePoliticaTest` | `e4bf5af` |
+| AMB-039 Inteiro e duas casas nos arquivos | T-032 | `LeitorDePoliticaTest` | `e4bf5af` |
+| D-005 (política externa por centro de custo) | T-031 a T-034, T-038, T-039 | `PoliticaDeReembolsoTest`, `LeitorDePoliticaTest`, `Rn014...`, `CliEnvelopeTest`, `EnvelopeV4Test` | `c2d5dfd`, `e4bf5af` |
+| D-006 (moedas e câmbio) | T-035 a T-039 | `TabelaDeCambioTest`, `LeitorDeCambioTest`, `Rn015...`, `EscritorDeSaidaCambioTest`, `EnvelopeV4Test` | `c2d5dfd`, `e4bf5af` |
 
 ### Tabela 7.2 da spec: uma linha, um teste (T-028)
 
