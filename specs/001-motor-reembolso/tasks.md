@@ -460,7 +460,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
   - **Verificar:** `mvn test -Dtest=CliTest`
   - **Commit:** `2790e1f`
 
-- [ ] **T-027** — Exemplo oficial de ponta a ponta com resultado escrito à mão
+- [x] **T-027** — Exemplo oficial de ponta a ponta com resultado escrito à mão
   - **Objetivo:** escrever **à mão**, a partir da tabela 7.1 da spec (nunca gerado pelo programa),
     o resultado esperado de `exemplos/despesas-exemplo.json` em `src/test/resources`; teste de
     ponta a ponta pela CLI, lendo o exemplo do repositório sem cópia; comparação por valor
@@ -473,7 +473,7 @@ histórico mostrar a ordem spec → plan → tasks → código. `debug.log` não
     motivo da tabela 7.1; propriedades: `aprovado + recusado = original` e soma dos positivos
     1861,84 = 585,43 + 1276,41; duas execuções dão o mesmo arquivo.
   - **Verificar:** `mvn test -Dtest=ExemploOficialTest`
-  - **Commit:** `<hash preenchido depois>`
+  - **Commit:** `1abfeb5`
 
 ## Fase 5 — Casos de borda e fechamento
 
@@ -556,7 +556,7 @@ implementação. Nomes de teste são as classes do `plan.md`, seção 6; os mét
 | RN-010 Estornos | T-012 | `Rn010EstornosTest` | `ec1ac30` |
 | RN-011 Arredondamento | T-004, T-006, T-011, T-012 | `Rn011ArredondamentoTest` | `5ef6d59`, `aac4437`, `66e1b22`, `ec1ac30` |
 | RN-012 Validação da entrada | T-005, T-006, T-007, T-009, T-010, T-011, T-017, T-022, T-026 | `Rn012ValidacaoDaEntradaTest`, `LeitorDeEntradaTest`, `CliTest` | `d2a3012`, `aac4437`, `a4094bc`, `b1a2560`, `8f7da37`, `66e1b22`, `a9ae08d`, `411b373`, `2790e1f` |
-| RN-013 Integridade do resultado | T-007, T-022, T-024, T-027 | `Rn013IntegridadeDoResultadoTest`, `EscritorDeSaidaTest`, `ExemploOficialTest` | |
+| RN-013 Integridade do resultado | T-007, T-022, T-024, T-027 | `Rn013IntegridadeDoResultadoTest`, `EscritorDeSaidaTest`, `ExemploOficialTest` | `a4094bc`, `411b373`, `3a142b2`, `1abfeb5` |
 
 ### Ambiguidades e decisões
 
